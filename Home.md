@@ -1,78 +1,108 @@
 # hive-mcp Wiki
 
-**Your AI finally remembers.** Persistent, project-scoped memory for Claude with semantic search, multi-agent swarm orchestration, and full Emacs integration.
+**Your AI finally remembers.** Persistent, project-scoped memory with semantic search,
+multi-agent orchestration, and an addon architecture that never asks the core to change.
 
-## Quick Links
+## Start here
 
 | Guide | Description |
 |-------|-------------|
-| [[Ecosystem]] | Architecture, open source strategy, contributing |
-| [[Interfaces-and-Protocols]] | **NEW:** All ~49 Clojure protocols with method signatures |
+| [[FOSS-Quickstart]] | **Batteries-included open-source stack — one command** |
+| [[Core-Engine]] | What hive-mcp *is*: host, harness, and the OCP boundary |
+| [[Agents-and-Skills]] | Drop-in agent definitions and presets |
+| [[Creating-Addons]] | Scaffold and publish your own addon |
+
+## All guides
+
+| Guide | Description |
+|-------|-------------|
 | [[Installation]] | Step-by-step setup for new users |
 | [[Infrastructure-Setup]] | Docker, Ollama, OpenRouter, Chroma |
+| [[Ecosystem]] | Architecture, open source strategy, contributing |
+| [[Interfaces-and-Protocols]] | All ~49 Clojure protocols with method signatures |
+| [[ADR-0007-hive-addons-architecture]] | Why the addon architecture looks like this |
+| [[Addon-Classpath-Discovery]] | How manifests are found and loaded |
 | [[Emacs-Configuration]] | Doom Emacs and vanilla Emacs configs |
-| [[Tools-Reference]] | Most-used MCP tools quick reference |
+| [[Tools-Reference]] | Tool surface and DSL verbs |
 | [[Presets]] | System prompts for ling/drone specialization |
-| [[Session-Continuity]] | /wrap and /catchup for session memory |
-| [[Kanban]] | In-memory task tracking for agent sessions |
+| [[Session-Continuity]] | catchup and wrap for session memory |
+| [[Kanban]] | Task tracking for agent sessions |
 | [[Seed-Memories]] | Bootstrap projects with pre-built knowledge |
 | [[Troubleshooting]] | Common issues and solutions |
 
-## Architecture Overview
+## Architecture
+
+hive-mcp is a **host**: a runtime that addons mount into. Your MCP client is the harness
+you type into; hive-mcp is the substrate it talks to — and itself a harness for the agents
+it spawns. [[Core-Engine]] unpacks the distinction.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                         Claude                              │
-│                           │                                 │
-│                     MCP Protocol                            │
-│                           │                                 │
-├───────────────────────────┼─────────────────────────────────┤
-│                           ▼                                 │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │              hive-mcp (Clojure)                      │   │
-│  │                                                      │   │
-│  │  Memory ──► Chroma (semantic) + JSON (fallback)     │   │
-│  │  Channel ──► WebSocket:9999 (push events)           │   │
-│  │  Swarm ──► Parallel Claude/Ollama/OpenRouter        │   │
-│  │  Hivemind ──► Agent coordination                    │   │
-│  └─────────────────────────────────────────────────────┘   │
-│                           │                                 │
-│                     emacsclient                             │
-│                           │                                 │
-│                           ▼                                 │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │                 Emacs (daemon)                       │   │
-│  │                                                      │   │
-│  │  hive-mcp.el ──► Memory, Context, Workflows         │   │
-│  │  Addons ──► Magit, CIDER, Projectile, Org...        │   │
-│  └─────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
+│         Claude Code / any MCP client  (your harness)        │
+└──────────────────────────┬──────────────────────────────────┘
+                           │  MCP protocol
+┌──────────────────────────▼──────────────────────────────────┐
+│  hive-mcp — THE HOST (AGPL-3.0)                             │
+│                                                             │
+│   Memory   ──►  Chroma (semantic) + JSON (fallback)         │
+│   KG       ──►  structural edges over memory                │
+│   Swarm    ──►  lings + drones, file claims, hivemind       │
+│   Session  ──►  catchup / wrap rituals                      │
+│                                                             │
+│   protocols · registries · orchestrators · noop defaults    │
+└──────────────────────────┬──────────────────────────────────┘
+                           │  IAddon  (addon → core, never the reverse)
+      ┌────────────────────┼────────────────────┐
+      ▼                    ▼                    ▼
+  :addon               :library             :addon
+  (contributes         (backend: vector     (contributes
+   user-facing tools)   store, terminal)     user-facing tools)
 ```
 
-## Key Features
+The Emacs surface is one such addon, not a requirement — hive-mcp runs headless just as well.
 
-- **Persistent Memory**: Notes, conventions, decisions, snippets stored locally
-- **Semantic Search**: Find by meaning using Ollama embeddings + Chroma
-- **Session Continuity**: `/wrap` saves context, `/catchup` restores it
-- **Multi-Agent Swarm**: Spawn parallel workers (Claude, Ollama, OpenRouter)
-- **172 MCP Tools**: Full Emacs control - buffers, git, projects, REPL
+## The tool surface
 
-## Getting Started
+Tools are grouped into **domain roots** rather than a flat list. Core ships roots for
+`memory`, `project`, `code`, `swarm`, `fs`, `git`, `emacs`, `preset`, `web`, `events`,
+`multi` and `migrate-kanban`; `multi` routes to ~22 consolidated domains in one call.
 
-1. **[[Installation]]** - Clone repos, install dependencies
-2. **[[Infrastructure-Setup]]** - Start Docker services, configure LLM backends
-3. **[[Emacs-Configuration]]** - Load elisp modules
-4. **Register MCP** - `claude mcp add emacs -- ./start-bb-mcp.sh`
-5. **Verify** - `claude` then test with `emacs_status`
+Anything an addon registers that doesn't collide with a domain name **becomes a new
+top-level tool root automatically** — no core edit, no allowlist entry, no release. A
+config-driven visibility gate can shrink the advertised surface without breaking callers:
+hidden tools stay dispatchable by name, they just leave `tools/list`.
 
-## Ecosystem Repositories
+See [[Tools-Reference]].
 
-| Repository | License | Description |
+## Key features
+
+- **Persistent memory** — notes, conventions, decisions, snippets, stored locally
+- **Semantic search** — by meaning, via Ollama embeddings + Chroma
+- **Knowledge graph** — structural edges (`refines`, `depends-on`, `supersedes`) over memory
+- **Session continuity** — catchup reconstructs, wrap crystallizes
+- **Multi-agent swarm** — parallel workers with file claims and hivemind coordination
+- **Open by extension** — addons add capabilities without core changing a line
+
+## Getting started
+
+1. **[[FOSS-Quickstart]]** — one command, fully open-source stack
+2. **[[Emacs-Configuration]]** — optional, if you want the Emacs surface
+3. **[[Agents-and-Skills]]** — drop in the roles and disciplines you want
+4. **[[Creating-Addons]]** — extend it
+
+## Ecosystem
+
+| Repository | Licence | Description |
 |------------|---------|-------------|
-| [hive-mcp](https://github.com/hive-agi/hive-mcp) | AGPL-3.0 | Core engine - memory, swarm, MCP tools |
-| [olympus-web-ui](https://github.com/hive-agi/olympus-web-ui) | MIT | Web dashboard for swarm monitoring |
-| [hive-connectors](https://github.com/hive-agi/hive-connectors) | MIT | GitHub, Slack, Linear integrations |
+| [hive-mcp](https://github.com/hive-agi/hive-mcp) | AGPL-3.0 | The host — memory, KG, swarm, MCP surface |
+| [hive-mcp-cli](https://github.com/hive-agi/hive-mcp-cli) | MIT | Guided installer and setup |
+| [lsp-mcp](https://github.com/hive-agi/lsp-mcp) | MIT | Clojure-LSP bridge addon |
+| [basic-tools-mcp](https://github.com/hive-agi/basic-tools-mcp) | MIT | File read/write/glob/grep addon |
 | [bb-mcp](https://github.com/hive-agi/bb-mcp) | MIT | Lightweight Babashka MCP wrapper |
-| [clojure-mcp](https://github.com/hive-agi/clojure-mcp) | MIT | Standalone Clojure MCP tools |
+| [hive-dsl](https://github.com/hive-agi/hive-dsl) | MIT | Result monad + DSL verb compiler |
+| [hive-test](https://github.com/hive-agi/hive-test) | MIT | Test utilities for addons |
+| [hive-connectors](https://github.com/hive-agi/hive-connectors) | MIT | GitHub, Slack, Linear integrations |
+| [olympus-web-ui](https://github.com/hive-agi/olympus-web-ui) | MIT | Web dashboard for swarm monitoring |
 
-See [[Ecosystem]] for full architecture and open source strategy.
+Licence follows hosting: GitHub repos are MIT, hive-mcp itself is AGPL-3.0 so derivative
+works stay open while SaaS use remains possible. See [[Ecosystem]] for the full strategy.

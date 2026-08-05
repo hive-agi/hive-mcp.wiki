@@ -16,7 +16,11 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 └─────────────────────────────────────────────────────────┘
 ```
 
-## Available Presets (27)
+## Available Presets (38)
+
+> The tables below cover the main categories. Run `preset list` for the authoritative
+> current set, or `preset search "<describe the job>"` to find one by intent.
+> See also [[Agents-and-Skills]] for how presets differ from agent definitions.
 
 ### Core Agent Types
 

@@ -6,6 +6,51 @@ This page documents the most commonly used hive-mcp MCP tools organized by categ
 
 ---
 
+## ⚠️ Naming: this page uses the legacy flat tool names
+
+The tool surface was consolidated into **domain roots with subcommands**. The examples
+below still use the pre-consolidation flat names (`mcp_memory_add`, `swarm_spawn`,
+`hivemind_shout`). The *semantics and parameters* are still accurate — only the call shape
+changed. Translate as you read:
+
+| Legacy flat name | Consolidated form |
+|---|---|
+| `mcp_memory_add` | `memory` → `add` |
+| `mcp_memory_query` / `_query_metadata` | `memory` → `query` |
+| `mcp_memory_get_full` | `memory` → `get` |
+| `mcp_memory_search_semantic` | `memory` → `search` |
+| `swarm_spawn` / `_kill` / `_status` | `agent` → `spawn` / `kill` / `status` |
+| `swarm_dispatch` | `agent` → `dispatch` |
+| `swarm_broadcast` | `hivemind` → `shout` |
+| `hivemind_shout` / `_ask` / `_status` | `hivemind` → `shout` / `ask` / `status` |
+
+So `mcp_memory_add(content: "...", type: "decision")` is now
+`memory(command: "add", content: "...", type: "decision")`.
+
+Core ships roots for `memory`, `project`, `code`, `swarm`, `fs`, `git`, `emacs`, `preset`,
+`web`, `events`, `multi` and `migrate-kanban`; addons contribute more. `multi` batches any
+of them into a single call — see the DSL verbs below.
+
+### DSL verbs (for `multi`)
+
+| Verb | Operation | Verb | Operation |
+|---|---|---|---|
+| `m+` | memory add | `b+` | kanban create |
+| `m?` | memory query | `b>` | kanban update |
+| `m@` | memory get | `b?` | kanban list |
+| `m/` | memory search | `s~` | session wrap |
+| `k>` | kg edge | `s<` | session catchup |
+| `k^` | kg traverse | `g!` | git commit |
+| `a+` | agent spawn | `p?` | preset list |
+| `a!` | agent dispatch | `p/` | preset search |
+
+Ops are numbered from `$0`; a later op can reference an earlier result by id.
+
+*This page is due a rewrite against the consolidated surface. Until then, treat the mapping
+above as authoritative and the bodies below as reference for parameters and semantics.*
+
+---
+
 ## Table of Contents
 
 1. [Hivemind Communication](#hivemind-communication)
@@ -753,6 +798,8 @@ kondo_lint(path="/path/to/project/src", level="warning")
 ## See Also
 
 - [[Home]] - Wiki home
+- [[Core-Engine]] - Host, harness, and the tool-root mechanism
+- [[Agents-and-Skills]] - Agent definitions and presets
 - [[Presets]] - Swarm preset system
 - [[Kanban]] - Task management
-- [[Memory-Architecture]] - Memory system deep dive
+- [[Session-Continuity]] - catchup and wrap

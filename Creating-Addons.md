@@ -16,10 +16,14 @@ hive-mcp includes a **deps-new template** that scaffolds a complete addon projec
 clojure -Sdeps '{:deps {hive-mcp {:local/root "/path/to/hive-mcp"}}}' \
   -Tnew create :template hive-agi/addon :name com.example/my-addon
 
-# Using published version:
-clojure -Sdeps '{:deps {io.github.hive-agi/hive-mcp {:git/tag "vX.Y.Z" :git/sha "..."}}}' \
+# Using the published release (Clojars):
+clojure -Sdeps '{:deps {io.github.hive-agi/hive-mcp {:mvn/version "0.19.0"}}}' \
   -Tnew create :template hive-agi/addon :name com.example/my-addon
 ```
+
+Check the [releases page](https://github.com/hive-agi/hive-mcp/releases) for the current
+version. Remember the addon itself must **not** depend on hive-mcp at runtime — see
+[[Core-Engine]]; the dependency above exists only so `-Tnew` can find the template.
 
 This generates:
 
