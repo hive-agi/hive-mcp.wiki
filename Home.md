@@ -65,7 +65,7 @@ The Emacs surface is one such addon, not a requirement — hive-mcp runs headles
 
 Tools are grouped into **domain roots** rather than a flat list. Core ships roots for
 `memory`, `project`, `code`, `swarm`, `fs`, `git`, `emacs`, `preset`, `web`, `events`,
-`multi` and `migrate-kanban`; `multi` routes to ~22 consolidated domains in one call.
+`multi` and `migrate-kanban`; `multi` routes to 21 consolidated domains in one call.
 
 Anything an addon registers that doesn't collide with a domain name **becomes a new
 top-level tool root automatically** — no core edit, no allowlist entry, no release. A
