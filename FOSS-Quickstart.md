@@ -22,6 +22,29 @@ Without Ollama the system still runs: memory stores and retrieves by tag, type a
 only *semantic* search goes dark. That degradation is deliberate, and it's the same
 noop-fallback pattern the whole addon architecture uses.
 
+### The starter pack
+
+`deps.edn` ships the bare core: memory, KG edges, session ritual, swarm protocols, no
+vessel, no code tool, no persistent KG driver. `starter.deps.edn` at the repo root is the
+FOSS addon set that turns it into a working harness. `bin/hive-mcp-foss` merges it through
+`-Sdeps` at boot, the same seam `bin/hive-mcp` uses for a personal `local.deps.edn`, so the
+core's own `deps.edn` never names a backend.
+
+| Role | Addon | Licence | Needs on the host | Status |
+|---|---|---|---|---|
+| Vessel (where lings run) | hive-emacs | MIT | an Emacs daemon | shipped |
+| Knowledge graph store | hive-datahike (core default `:kg-backend`) | MIT | nothing, embedded | shipped |
+| Vessel, headless | hive-tmux | MIT | tmux, Python 3 with libtmux | pending: IAddon constructor |
+| Harness bridge | hive-claude | EPL-2.0 | Claude Code | pending: release with manifest |
+| Code intelligence | lsp-mcp, clj-kondo-mcp, scc-mcp, basic-tools-mcp | MIT | clojure-lsp, clj-kondo, scc | pending: release with manifest |
+
+The host discovers an addon only through its `META-INF/hive-addons` manifest. Every
+shipped row was measured to mount or load in a cold boot; the pending rows sit commented
+in `starter.deps.edn` with their coordinates and move up as each addon's release carries
+its manifest. A host tool that is missing degrades that one addon with a logged reason;
+the boot still completes. Swap hive-datahike for hive-datalevin by editing the file and
+setting `:kg-backend :datalevin` in `.hive-project.edn`.
+
 ## One command
 
 ```bash
@@ -47,6 +70,7 @@ claude mcp add hive -- /path/to/hive-mcp/bin/hive-mcp-foss
 | `HIVE_NATS=1` | off | also start NATS (set `:nats :enabled true` in config too) |
 | `HIVE_TELEMETRY=1` | off | also start Prometheus, Grafana, Loki, promtail |
 | `HIVE_SKIP_COMPOSE=1` | off | services already run elsewhere — just wait and boot |
+| `HIVE_STARTER=0` | off | boot the bare core without `starter.deps.edn` |
 | `HIVE_NREPL_PORT` | 7910 | nREPL port |
 | `CHROMA_HOST` / `CHROMA_PORT` | localhost / 8000 | point at a remote Chroma |
 | `OLLAMA_HOST` | http://localhost:11434 | point at a remote Ollama |
@@ -61,9 +85,13 @@ docker compose up -d chroma lsp-sidecar
 # 2. embeddings
 ollama pull nomic-embed-text
 
-# 3. the host
-clojure -M:dev:nrepl
+# 3. the host, with the starter pack (drop -Sdeps for the bare core)
+clojure -Sdeps "$(cat starter.deps.edn)" -M:dev:nrepl
 ```
+
+The same starter pack is baked into the container image: `docker build -t hive-mcp .`
+then `docker run -p 7910:7910 -e HIVE_PROFILE=k8s-headless hive-mcp`. The image runs the
+server from source; `--build-arg DEPS_OVERLAY=` builds the bare core.
 
 Check Chroma is alive: `curl http://localhost:8000/api/v2/heartbeat`.
 
@@ -103,7 +131,7 @@ Between those, `multi` batches whole sequences into a single call — see the DS
 | Layer | Licence | What it is |
 |---|---|---|
 | hive-mcp | AGPL-3.0 | the host — protocols, registries, orchestrators, server, memory CRUD, KG edges, swarm, session ritual |
-| FOSS addons | MIT | lsp-mcp, basic-tools-mcp, clj-kondo-mcp, hive-connectors, bb-mcp, olympus-web-ui |
+| FOSS addons | MIT (hive-claude: EPL-2.0) | the starter pack above, plus bb-mcp and olympus-web-ui |
 | Product addons | Proprietary | ranking, learning, emergence detection, domain intelligence |
 
 Core ships a **working noop default for every extension point**, which is what makes the
