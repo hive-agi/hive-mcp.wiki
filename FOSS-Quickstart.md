@@ -48,6 +48,17 @@ setting `:kg-backend :datalevin` in `.hive-project.edn`.
 ## One command
 
 ```bash
+curl -fsSL https://hive-mcp.com/install.sh | sh -s -- --setup
+```
+
+That installs the `hive` CLI, writes the setup skills into `~/.claude/skills`,
+clones the host, starts the services and registers it with Claude Code. Drop
+`--setup` to stop after the CLI and the skills, and let Claude Code drive the
+rest: start it and say *"help me set up a FOSS build of the hive-mcp harness"*.
+
+### Or clone it yourself
+
+```bash
 git clone https://github.com/hive-agi/hive-mcp
 cd hive-mcp
 bin/hive-mcp-foss

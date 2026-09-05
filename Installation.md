@@ -2,25 +2,59 @@
 
 Complete setup guide for hive-mcp on Linux/macOS.
 
+## The short way
+
+```bash
+curl -fsSL https://hive-mcp.com/install.sh | sh
+```
+
+That installs the `hive` CLI, writes the setup skills into `~/.claude/skills`,
+and registers the setup helper with Claude Code. Then start Claude Code and say
+what you want:
+
+> help me set up the hive-mcp harness locally, I have a key
+
+> help me set up a FOSS build of the hive-mcp harness
+
+The skills carry the whole procedure, so the assistant drives the rest. Add
+`--setup` to the one-liner to run `hive setup` unattended in the same pass, or
+run the three commands yourself:
+
+```bash
+hive detect     # what is already here
+hive setup      # clone, prerequisites, vector store, register with Claude Code
+hive doctor     # every check
+```
+
+Everything below is the same path done by hand, and the reference for when a
+step fails.
+
 ## Prerequisites
 
 Install these before proceeding:
 
 | Requirement | Version | Installation |
 |-------------|---------|--------------|
-| **Emacs** | 28.1+ | [gnu.org/software/emacs](https://www.gnu.org/software/emacs/) |
 | **Claude Code CLI** | Latest | [claude.ai/download](https://claude.ai/download) |
-| **Java** | 17+ | `sudo apt install openjdk-17-jdk` |
-| **Clojure CLI** | 1.11+ | [clojure.org/guides/install_clojure](https://clojure.org/guides/install_clojure) |
-| **Babashka** | 1.3+ | [babashka.org](https://babashka.org) |
+| **Java** | 21 | `sudo apt install openjdk-21-jdk` (CI and the container image both run 21) |
+| **Clojure CLI** | 1.12+ | [clojure.org/guides/install_clojure](https://clojure.org/guides/install_clojure) |
 | **Docker** | 20+ | [docs.docker.com/get-docker](https://docs.docker.com/get-docker/) |
 | **Git** | 2.0+ | `sudo apt install git` |
+
+Optional, each degrading to a dormant feature rather than a failed boot:
+
+| Optional | For |
+|----------|-----|
+| **Emacs** 28.1+ | the Emacs vessel, the swarm vterm UI, buffer integration |
+| **tmux** + Python 3 + libtmux | the headless vessel |
+| **Ollama** | local embeddings, so memory search is semantic |
+| **Babashka** 1.3+ | bb-mcp, the lightweight proxy |
 
 ### Quick Install (Ubuntu/Debian)
 
 ```bash
 # Java
-sudo apt install openjdk-17-jdk
+sudo apt install openjdk-21-jdk
 
 # Clojure CLI
 curl -L -O https://github.com/clojure/brew-install/releases/latest/download/linux-install.sh
@@ -39,7 +73,7 @@ sudo usermod -aG docker $USER
 ### Quick Install (macOS)
 
 ```bash
-brew install openjdk@17 clojure/tools/clojure borkdude/brew/babashka
+brew install openjdk@21 clojure/tools/clojure borkdude/brew/babashka
 brew install --cask docker
 ```
 
@@ -47,14 +81,21 @@ brew install --cask docker
 
 ### Option A: Automated Setup (Recommended)
 
-If you have Go installed:
-
 ```bash
-go install github.com/hive-agi/hive-mcp-cli/cmd/hive@latest
+curl -fsSL https://hive-mcp.com/install.sh | sh
 hive setup
 ```
 
-The CLI handles cloning, dependency download, and MCP registration automatically.
+The CLI handles cloning, dependency download, and MCP registration. It is
+idempotent: a step whose check already passes is skipped, and a failing step
+rolls back what it did.
+
+With a Go toolchain you can build it instead:
+
+```bash
+go install github.com/hive-agi/hive-mcp-cli/cmd/hive@latest
+hive guide --install     # the setup skills, which the one-liner writes for you
+```
 
 ### Option B: Manual Setup
 

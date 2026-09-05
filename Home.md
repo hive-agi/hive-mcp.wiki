@@ -3,6 +3,14 @@
 **Your AI finally remembers.** Persistent, project-scoped memory with semantic search,
 multi-agent orchestration, and an addon architecture that never asks the core to change.
 
+```bash
+curl -fsSL https://hive-mcp.com/install.sh | sh
+```
+
+Then start Claude Code and say *"help me set up the hive-mcp harness locally"*. The
+installer leaves the whole procedure behind as a skill, so the assistant drives the
+rest. [[Installation]] is the same path done by hand.
+
 ## Start here
 
 | Guide | Description |
