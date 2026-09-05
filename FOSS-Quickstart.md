@@ -56,6 +56,9 @@ clones the host, starts the services and registers it with Claude Code. Drop
 `--setup` to stop after the CLI and the skills, and let Claude Code drive the
 rest: start it and say *"help me set up a FOSS build of the hive-mcp harness"*.
 
+Every download is checked against a signed manifest first; see
+[[Verifying-The-Install]].
+
 ### Or clone it yourself
 
 ```bash

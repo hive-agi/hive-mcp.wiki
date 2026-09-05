@@ -9,7 +9,9 @@ curl -fsSL https://hive-mcp.com/install.sh | sh
 
 Then start Claude Code and say *"help me set up the hive-mcp harness locally"*. The
 installer leaves the whole procedure behind as a skill, so the assistant drives the
-rest. [[Installation]] is the same path done by hand.
+rest. [[Installation]] is the same path done by hand, and
+[[Verifying-The-Install]] says exactly what that one line trusts and how to check
+it before running it.
 
 ## Start here
 
@@ -25,6 +27,7 @@ rest. [[Installation]] is the same path done by hand.
 | Guide | Description |
 |-------|-------------|
 | [[Installation]] | Step-by-step setup for new users |
+| [[Verifying-The-Install]] | What the one-liner trusts, what it proves, how to check it |
 | [[Infrastructure-Setup]] | Docker, Ollama, OpenRouter, Chroma |
 | [[Ecosystem]] | Architecture, open source strategy, contributing |
 | [[Interfaces-and-Protocols]] | All ~49 Clojure protocols with method signatures |

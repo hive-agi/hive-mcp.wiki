@@ -26,6 +26,11 @@ hive setup      # clone, prerequisites, vector store, register with Claude Code
 hive doctor     # every check
 ```
 
+Every file the installer downloads is checked against a signed `SHA256SUMS`
+before it is made executable. [[Verifying-The-Install]] says what that covers,
+what it does not, and how to verify the script itself against a second origin
+before running it.
+
 Everything below is the same path done by hand, and the reference for when a
 step fails.
 
