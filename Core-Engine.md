@@ -12,7 +12,7 @@ Three words get used for systems in this space, and they are not synonyms:
 
 | Term | What it names | Is hive-mcp this? |
 |---|---|---|
-| **Harness** | The scaffolding that drives a model: prompt loop, tool dispatch, context management. Claude Code is a harness. | **Partly.** hive-mcp is a harness for the agents *it* spawns — lings and drones get their loop, presets, budget and context from it. It is *not* the harness you talk to; that's your MCP client. |
+| **Harness** | The scaffolding that drives a model: prompt loop, tool dispatch, context management. Claude Code is a harness. | **Partly.** hive-mcp is a harness for the agents *it* spawns — lings get their loop, presets, budget and context from it. It is *not* the harness you talk to; that's your MCP client. |
 | **MCP server** | The wire protocol surface. | **Yes**, but that's the transport, not the architecture. |
 | **Host** | The runtime addons mount into and are amalgamated by. | **Yes — this is the load-bearing one.** |
 

@@ -65,10 +65,10 @@ at `:plugin` priority so a whole team gets them by adding one dependency.
 
 ## Presets
 
-Presets are system-prompt fragments applied to a spawned agent. **38 ship built-in**,
+Presets are system-prompt fragments applied to a spawned agent. **47 ship built-in**,
 covering methodology (`tdd`, `solid`, `ddd`, `clarity`), roles (`reviewer`, `debugger`,
 `security-auditor`, `api-designer`, `researcher`), coordination (`task-coordinator`,
-`wave-coordinator`, `hivemind`), and worker archetypes (`ling`, `drone-worker`, `minimal`).
+`hivemind`), and worker archetypes (`ling`, `minimal`).
 
 ```clojure
 ;; one role

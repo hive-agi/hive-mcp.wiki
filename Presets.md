@@ -1,6 +1,6 @@
 # Presets
 
-System prompts for ling/drone specialization. Presets define agent behavior, constraints, and methodology.
+System prompts for ling specialization. Presets define agent behavior, constraints, and methodology.
 
 ## Overview
 
@@ -16,7 +16,7 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 └─────────────────────────────────────────────────────────┘
 ```
 
-## Available Presets (38)
+## Available Presets (47)
 
 > The tables below cover the main categories. Run `preset list` for the authoritative
 > current set, or `preset search "<describe the job>"` to find one by intent.
@@ -30,7 +30,6 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 | `ling-worker` | Token-optimized leaf agent |
 | `hivemind` | Event-driven swarm coordination |
 | `hivemind-master` | Can spawn lings and manage tasks |
-| `drone-worker` | Diff-based safe agent (propose_diff only) |
 | `minimal` | Bare minimum preset |
 
 ### Methodology Presets
@@ -64,7 +63,6 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 | Preset | Purpose |
 |--------|---------|
 | `task-coordinator` | Task distribution |
-| `wave-coordinator` | Self-healing orchestration |
 | `hive-master` | Swarm prompt handler |
 
 ### Workflow Presets
@@ -130,16 +128,6 @@ When multiple presets are specified, their instructions are concatenated. Order 
 presets: ["ling", "tdd", "clarity"]
          ↓
 System prompt = ling.md + tdd.md + clarity.md
-```
-
-### With delegate_drone
-
-```clojure
-;; Drones use presets too
-delegate_drone(
-  task: "Add docstrings to api.clj",
-  preset: "drone-worker"  ;; Default
-)
 ```
 
 ## Creating Custom Presets
@@ -216,15 +204,6 @@ You follow strict **Red-Green-Refactor** discipline.
 - Only write **production code to make a failing test pass**
 ```
 
-### Drone Worker Preset (Agent Type)
-
-The `drone-worker` preset is critical for safe file operations:
-
-- **Cannot** use `file_write`, `file_edit`, or direct mutations
-- **Must** use `propose_diff` for all changes
-- **Must** run `kondo_lint` before proposing Clojure changes
-- Hivemind reviews and applies/rejects proposed diffs
-
 ## Semantic Search
 
 Find presets by describing what you need:
@@ -236,7 +215,7 @@ preset_search(query: "test driven development methodology")
 
 ;; Find coordination presets
 preset_search(query: "multi-agent orchestration")
-;; → [hivemind, wave-coordinator, task-coordinator]
+;; → [hivemind, task-coordinator]
 
 ;; Find architecture presets
 preset_search(query: "domain driven design patterns")

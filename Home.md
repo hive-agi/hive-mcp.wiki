@@ -35,7 +35,7 @@ it before running it.
 | [[Addon-Classpath-Discovery]] | How manifests are found and loaded |
 | [[Emacs-Configuration]] | Doom Emacs and vanilla Emacs configs |
 | [[Tools-Reference]] | Tool surface and DSL verbs |
-| [[Presets]] | System prompts for ling/drone specialization |
+| [[Presets]] | System prompts for ling specialization |
 | [[Session-Continuity]] | catchup and wrap for session memory |
 | [[Kanban]] | Task tracking for agent sessions |
 | [[Seed-Memories]] | Bootstrap projects with pre-built knowledge |
@@ -57,7 +57,7 @@ it spawns. [[Core-Engine]] unpacks the distinction.
 │                                                             │
 │   Memory   ──►  Chroma (semantic) + JSON (fallback)         │
 │   KG       ──►  structural edges over memory                │
-│   Swarm    ──►  lings + drones, file claims, hivemind       │
+│   Swarm    ──►  lings, file claims, hivemind                │
 │   Session  ──►  catchup / wrap rituals                      │
 │                                                             │
 │   protocols · registries · orchestrators · noop defaults    │

@@ -43,7 +43,7 @@ The core engine providing:
 **Status:** Active development
 
 Real-time web dashboard for monitoring and controlling the swarm:
-- **Agent Grid** - Live view of all lings and drones
+- **Agent Grid** - Live view of all lings
 - **Status Visualization** - Event streams, progress bars, health indicators
 - **Interactive Graph** - Visualize agent relationships and task dependencies
 - **WebSocket Streaming** - Real-time updates from hive-mcp

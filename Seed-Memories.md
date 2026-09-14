@@ -115,9 +115,8 @@ Turn signals: `:propose`, `:counter`, `:no-change`, `:approve`, `:defer`
 
 **Budget mental model**:
 ```
-Coordinator (Opus 4.5): EXPENSIVE - Strategy, dispatch, reviews
-Lings (Claude): MODERATE - Task planning, drone orchestration
-Drones (OpenRouter): CHEAP - File mutations, grunt work
+Coordinator (premium model): EXPENSIVE - Strategy, dispatch, reviews
+Lings (cheap agentic models, e.g. a ling-wave): CHEAP - Implementation, tests, grunt work
 ```
 
 **Key rule**: Coordinator should NEVER read large files, grep codebases, or do implementation work.

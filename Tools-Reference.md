@@ -770,7 +770,6 @@ kondo_lint(path="/path/to/project/src", level="warning")
 **Common Patterns**:
 - Run after making changes to verify syntax
 - Use `level="error"` for quick checks
-- Integrate with `dispatch_validated_wave` for auto-fix workflows
 
 ---
 

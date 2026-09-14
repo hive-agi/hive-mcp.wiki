@@ -442,7 +442,7 @@ Core agent lifecycle (10 methods).
 | `dispatch!` | `[this task opts]` | Send task to agent |
 | `kill!` | `[this opts]` | Terminate agent |
 | `status` | `[this]` | Get agent status |
-| `agent-type` | `[this]` | Return type keyword (`:ling`, `:drone`) |
+| `agent-type` | `[this]` | Return type keyword (`:ling`) |
 | `can-chain-tools?` | `[this]` | Whether agent supports tool chaining |
 | `claims` | `[this]` | Get file ownership claims |
 | `claim-files!` | `[this files]` | Claim file ownership |
@@ -510,7 +510,7 @@ Multi-agent dialogue and consensus protocols.
 | `get-turns` | `[this]` | Get turn history |
 | `get-id` | `[this]` | Dialogue identifier |
 
-**Implementations**: DialogueCoordination, DebateCoordination
+**Implementations**: DialogueCoordination
 
 #### ISignalable
 
@@ -526,12 +526,6 @@ Multi-agent dialogue and consensus protocols.
 | `threshold` | `[this]` | Get consensus threshold |
 | `evaluate` | `[this signals]` | Evaluate if consensus reached |
 
-#### IDebateExtension
-
-| Method | Signature | Description |
-|--------|-----------|-------------|
-| `get-methodology` | `[this]` | Get debate methodology |
-| `get-turn-order` | `[this]` | Get structured turn order |
 
 ---
 
@@ -593,7 +587,6 @@ Additional protocols scattered across the codebase:
 | `IAdapter` | `migration/adapter.clj` | `adapter-id`, `adapter-info`, `export-transform`, `import-transform`, `validate-external` | Migration adapters |
 | `CircuitBreaker` | `resilience.clj` | — | Resilience pattern |
 | `IEmacsDaemon` | `emacs/daemon.clj` | — | Multi-daemon management |
-| `IDebateParticipant` | `agora/debate.clj` | — | Debate role participant |
 | `PromptStore` | `prompt/storage.clj` | — | Prompt template storage |
 | `ReplEvaluator` | `evaluator.clj` | — | REPL evaluation abstraction |
 | `DiagramAdapter` | `diagrams/core.clj` | — | Diagram rendering |

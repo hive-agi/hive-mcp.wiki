@@ -39,7 +39,7 @@ Losing state at any layer doesn't just lose one session — it **breaks the comp
 
 2. **Every session that wraps properly increases the value of every future session.** Wrap discipline is not bureaucracy — it's investment.
 
-3. **Lings that catchup before working compound faster than lings that start cold.** Context injection at spawn is not optional overhead — it's the difference between a drone and an informed agent.
+3. **Lings that catchup before working compound faster than lings that start cold.** Context injection at spawn is not optional overhead — it's the difference between a blind executor and an informed agent.
 
 4. **The General Semantics frame applies**: Labels (Chroma) are static maps. Territory (files) is dynamic reality. KG edges bridge them. Grounding (re-reading files) keeps the map honest. The system must cycle through all levels to stay accurate.
 
