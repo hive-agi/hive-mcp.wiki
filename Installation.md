@@ -8,9 +8,15 @@ Complete setup guide for hive-mcp on Linux/macOS.
 curl -fsSL https://hive-mcp.com/install.sh | sh
 ```
 
-That installs the `hive` CLI, writes the setup skills into `~/.claude/skills`,
-and registers the setup helper with Claude Code. Then start Claude Code and say
-what you want:
+Install with `curl -fsSL https://hive-mcp.com/install.sh | sh` then `hive setup`.
+`hive setup` installs bb-mcp, publishes it at `~/.local/share/hive-mcp/bb-mcp`,
+and registers `hive` with your MCP clients (Claude Code, Codex) through bb-mcp.
+Already have bb-mcp checked out somewhere? Run `<that checkout>/bb-mcp setup`:
+wherever bb-mcp lives becomes the reference. Verify with `bb-mcp setup --check`.
+
+The one-liner installs the `hive` CLI and writes the setup skills into
+`~/.claude/skills`. To let the assistant drive the rest, start Claude Code and
+say what you want:
 
 > help me set up the hive-mcp harness locally, I have a key
 
@@ -22,8 +28,8 @@ run the three commands yourself:
 
 ```bash
 hive detect     # what is already here
-hive setup      # clone, prerequisites, vector store, register with Claude Code
-hive doctor     # every check
+hive setup      # prerequisites, bb-mcp checkout, then `bb-mcp setup --client all`
+hive doctor     # every check, including `bb-mcp setup --check`
 ```
 
 Every file the installer downloads is checked against a signed `SHA256SUMS`
@@ -45,6 +51,7 @@ Install these before proceeding:
 | **Clojure CLI** | 1.12+ | [clojure.org/guides/install_clojure](https://clojure.org/guides/install_clojure) |
 | **Docker** | 20+ | [docs.docker.com/get-docker](https://docs.docker.com/get-docker/) |
 | **Git** | 2.0+ | `sudo apt install git` |
+| **Babashka** | 1.3+ | runs bb-mcp, the MCP entry point every client launches |
 
 Optional, each degrading to a dormant feature rather than a failed boot:
 
@@ -53,7 +60,6 @@ Optional, each degrading to a dormant feature rather than a failed boot:
 | **Emacs** 28.1+ | the Emacs vessel, the swarm vterm UI, buffer integration |
 | **tmux** + Python 3 + libtmux | the headless vessel |
 | **Ollama** | local embeddings, so memory search is semantic |
-| **Babashka** 1.3+ | bb-mcp, the lightweight proxy |
 
 ### Quick Install (Ubuntu/Debian)
 
@@ -91,9 +97,12 @@ curl -fsSL https://hive-mcp.com/install.sh | sh
 hive setup
 ```
 
-The CLI handles cloning, dependency download, and MCP registration. It is
-idempotent: a step whose check already passes is skipped, and a failing step
-rolls back what it did.
+The CLI handles prerequisites, dependency download and the bb-mcp checkout: it
+reuses the bb-mcp that `~/.local/share/hive-mcp/bb-mcp` already points at, or
+clones it to `${BB_MCP_DIR:-$HOME/bb-mcp}`, then runs
+`<bb-mcp>/bb-mcp setup --client all`. Client registration lives only in
+`bb-mcp setup`; the CLI registers nothing itself. It is idempotent: a step whose
+check already passes is skipped, and a failing step rolls back what it did.
 
 With a Go toolchain you can build it instead:
 
@@ -111,39 +120,64 @@ cd ~/projects  # or wherever you prefer
 # Clone hive-mcp (no submodules needed!)
 git clone https://github.com/hive-agi/hive-mcp.git
 
-# Clone bb-mcp (lightweight MCP proxy)
+# Clone bb-mcp (the MCP entry point your clients launch)
 git clone https://github.com/hive-agi/bb-mcp.git
 ```
 
+The rest of this page assumes both clones sit in `~/projects`; adjust the paths if
+you chose elsewhere.
+
 **Note:** All dependencies are fetched automatically via git deps - no submodules required.
 
-## Step 2: Set Environment Variables
-
-Add these to your shell config (`~/.bashrc` or `~/.zshrc`):
+## Step 2: Publish bb-mcp and register with your MCP clients
 
 ```bash
-# Required: Paths to repositories (adjust to your clone locations)
-export HIVE_MCP_DIR="$HOME/projects/hive-mcp"
-export BB_MCP_DIR="$HOME/projects/bb-mcp"
-
-# Optional: OpenRouter API key for LLM delegation
-export OPENROUTER_API_KEY="sk-or-v1-..."
-
-# Optional: Custom ports (defaults shown)
-export BB_MCP_NREPL_PORT=7910
+~/projects/bb-mcp/bb-mcp setup --dry-run   # print the plan, write nothing
+~/projects/bb-mcp/bb-mcp setup             # do it
 ```
 
-Reload your shell:
-```bash
-source ~/.bashrc  # or ~/.zshrc
+`bb-mcp setup` is idempotent and reports each step:
+
+- **anchor**: links `~/.local/share/hive-mcp/bb-mcp` to this checkout. Wherever
+  bb-mcp lives becomes the reference; move it and rerun to repoint the link.
+- **claude**: when the `claude` CLI is on PATH, registers the server `hive` at
+  user scope, launching `~/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh`.
+  `--scope project` writes `.mcp.json` in the current directory instead.
+- **codex**: when `~/.codex` exists, upserts `[mcp_servers.hive]` in
+  `~/.codex/config.toml`, keeping every other table and comment (backed up once
+  first).
+
+Flags: `--client claude|codex|all`, `--scope user|project`, `--port N` (only
+when the backend is not on nREPL 7910), `--dry-run`, `--check`.
+
+No shell variables are needed. `start-bb-mcp.sh` takes the project directory
+from the client's working directory and the nREPL port from
+`<project>/.nrepl-port`, else 7910. `BB_MCP_NREPL_PORT` overrides the port when
+you run the backend elsewhere; `bb-mcp setup --port N` writes it into the client
+entry for you. `OPENROUTER_API_KEY`, if you use LLM delegation, belongs in the
+backend's environment, see [[Infrastructure-Setup]].
+
+To register by hand, a client that expands environment variables takes:
+
+```json
+{
+  "mcpServers": {
+    "hive": {
+      "command": "${HOME}/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh",
+      "env": { "BB_MCP_NREPL_PORT": "7910" }
+    }
+  }
+}
 ```
 
-**Important:** All commands in this wiki use `$HIVE_MCP_DIR` and `$BB_MCP_DIR`. Set these before proceeding.
+A client without expansion takes the expanded anchor path
+(`/home/<you>/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh`), never the path of
+the real checkout.
 
 ## Step 3: Download Dependencies
 
 ```bash
-cd $HIVE_MCP_DIR
+cd ~/projects/hive-mcp
 
 # Download Clojure dependencies (may take 1-2 minutes first time)
 clojure -P
@@ -183,7 +217,7 @@ doom sync
 See [[Infrastructure-Setup]] for details. Quick version:
 
 ```bash
-cd $HIVE_MCP_DIR
+cd ~/projects/hive-mcp
 
 # Start Chroma (vector database) and observability stack
 docker compose up -d chroma
@@ -208,17 +242,19 @@ emacsclient -e '(emacs-version)'
 # Should print your Emacs version
 ```
 
-## Step 7: Register with Claude Code
+## Step 7: Start the backend and verify the registration
 
 ```bash
-# Register hive-mcp as "emacs" MCP server
-claude mcp add emacs --scope user -- \
-  $HIVE_MCP_DIR/start-bb-mcp.sh
+# Backend: the hive-mcp JVM on nREPL 7910 (services, starter pack, host)
+cd ~/projects/hive-mcp && bin/hive-mcp-foss
 
-# Verify registration
-claude mcp list
-# Should show: emacs (172 tools)
+# Client side, registered in Step 2 (or by `hive setup`)
+bb-mcp setup --check     # anchor, client entries, babashka, nREPL reachability
+claude mcp list          # should show: hive, launched from the anchor
 ```
+
+`--check` exits non-zero when a check fails. An nREPL that does not answer is
+only a warning; it means the backend is not up yet.
 
 ## Step 8: Verify Installation
 
@@ -248,12 +284,13 @@ Expected response:
 
 ```bash
 # Remove MCP registration
-claude mcp remove emacs --scope user
+claude mcp remove hive --scope user
+rm ~/.local/share/hive-mcp/bb-mcp     # the anchor symlink
 
 # Stop Docker services
-cd $HIVE_MCP_DIR
+cd ~/projects/hive-mcp
 docker compose down -v
 
 # Remove repositories (optional)
-rm -rf $HIVE_MCP_DIR $BB_MCP_DIR
+rm -rf ~/projects/hive-mcp ~/projects/bb-mcp
 ```

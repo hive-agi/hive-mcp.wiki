@@ -5,11 +5,18 @@ multi-agent orchestration, and an addon architecture that never asks the core to
 
 ```bash
 curl -fsSL https://hive-mcp.com/install.sh | sh
+hive setup
 ```
 
-Then start Claude Code and say *"help me set up the hive-mcp harness locally"*. The
-installer leaves the whole procedure behind as a skill, so the assistant drives the
-rest. [[Installation]] is the same path done by hand, and
+Install with `curl -fsSL https://hive-mcp.com/install.sh | sh` then `hive setup`.
+`hive setup` installs bb-mcp, publishes it at `~/.local/share/hive-mcp/bb-mcp`, and
+registers `hive` with your MCP clients (Claude Code, Codex) through bb-mcp. Already
+have bb-mcp checked out somewhere? Run `<that checkout>/bb-mcp setup`: wherever bb-mcp
+lives becomes the reference. Verify with `bb-mcp setup --check`.
+
+For the rest, start Claude Code and say *"help me set up the hive-mcp harness
+locally"*: the installer leaves the whole procedure behind as a skill, so the
+assistant drives it. [[Installation]] is the same path done by hand, and
 [[Verifying-The-Install]] says exactly what that one line trusts and how to check
 it before running it.
 
@@ -106,10 +113,10 @@ See [[Tools-Reference]].
 | Repository | Licence | Description |
 |------------|---------|-------------|
 | [hive-mcp](https://github.com/hive-agi/hive-mcp) | AGPL-3.0 | The host — memory, KG, swarm, MCP surface |
-| [hive-mcp-cli](https://github.com/hive-agi/hive-mcp-cli) | MIT | Guided installer and setup |
+| [hive-mcp-cli](https://github.com/hive-agi/hive-mcp-cli) | MIT | Guided installer: `hive setup` installs bb-mcp and runs `bb-mcp setup` |
 | [lsp-mcp](https://github.com/hive-agi/lsp-mcp) | MIT | Clojure-LSP bridge addon |
 | [basic-tools-mcp](https://github.com/hive-agi/basic-tools-mcp) | MIT | File read/write/glob/grep addon |
-| [bb-mcp](https://github.com/hive-agi/bb-mcp) | MIT | Lightweight Babashka MCP wrapper |
+| [bb-mcp](https://github.com/hive-agi/bb-mcp) | MIT | The standard client entry point: Babashka MCP server every client launches; `bb-mcp setup` registers it |
 | [hive-dsl](https://github.com/hive-agi/hive-dsl) | MIT | Result monad + DSL verb compiler |
 | [hive-test](https://github.com/hive-agi/hive-test) | MIT | Test utilities for addons |
 | [hive-connectors](https://github.com/hive-agi/hive-connectors) | MIT | GitHub, Slack, Linear integrations |

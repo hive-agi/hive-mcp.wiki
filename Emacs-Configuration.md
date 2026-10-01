@@ -735,7 +735,7 @@ emacs --daemon
 5. [ ] `(hive-mcp-mode 1)` enabled
 6. [ ] Addons loaded (after core)
 7. [ ] WebSocket channel configured (after addons)
-8. [ ] MCP server started (`./start-bb-mcp.sh` or `./start-mcp.sh`)
+8. [ ] Backend started (`bin/hive-mcp-foss`, nREPL 7910) and the client registered through bb-mcp (`bb-mcp setup --check` passes)
 9. [ ] `M-x hive-mcp-channel-ws-connect` successful
 
 ---

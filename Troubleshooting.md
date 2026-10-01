@@ -12,6 +12,7 @@ echo "=== Port 8000 (Chroma) ===" && nc -zv localhost 8000 2>&1
 echo "=== Port 9999 (WebSocket) ===" && nc -zv localhost 9999 2>&1
 echo "=== Port 11434 (Ollama) ===" && nc -zv localhost 11434 2>&1
 echo "=== hive-mcp Process ===" && pgrep -fa "hive-mcp.*clojure"
+echo "=== bb-mcp setup ===" && bb-mcp setup --check
 echo "=== Emacs Server ===" && emacsclient -e '(emacs-version)' 2>&1
 echo "=== Lock File ===" && cat ~/.config/hive-mcp/starting.lock 2>/dev/null || echo "No lock"
 echo "=== Recent Errors ===" && tail -20 ~/.config/hive-mcp/server.log 2>/dev/null || echo "No log"
@@ -21,23 +22,37 @@ echo "=== Recent Errors ===" && tail -20 ~/.config/hive-mcp/server.log 2>/dev/nu
 
 ## MCP Connection Issues
 
-### Symptom: `/mcp` shows `emacs · ✘ failed`
+### Symptom: `/mcp` shows `hive · ✘ failed`
 
 **What you see in Claude Code:**
 ```
-emacs · ✘ failed
+hive · ✘ failed
 ```
+
+(Older setups registered the server as `emacs`; rerun `bb-mcp setup` to replace it
+with `hive`.)
 
 **Diagnostic steps:**
 
-1. **Check the server log (most important!):**
+1. **Check the client registration and the anchor:**
+   ```bash
+   bb-mcp setup --check
+   ```
+   Fails when `~/.local/share/hive-mcp/bb-mcp` does not resolve to a bb-mcp with an
+   executable `start-bb-mcp.sh`, when a client's `hive` entry points somewhere other
+   than the anchor (another user's home, the real checkout path), or when `bb` is
+   missing. Warns when nothing answers on the nREPL port. `bb-mcp setup` fixes the
+   registration.
+
+2. **Check the server log:**
    ```bash
    cat ~/.config/hive-mcp/server.log
    ```
    This reveals JVM errors that bb-mcp hides.
 
-2. **Test bb-mcp directly:**
+3. **Test bb-mcp directly:**
    ```bash
+   cd ~/.local/share/hive-mcp/bb-mcp
    echo '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"1.0"}}}' | timeout 10 bb -m bb-mcp.core 2>&1
    ```
 
@@ -54,14 +69,15 @@ emacs · ✘ failed
 ```bash
 kill $(pgrep -f "hive-mcp.*clojure") 2>/dev/null
 rm ~/.config/hive-mcp/starting.lock 2>/dev/null
-cd /path/to/hive-mcp && ./start-bb-mcp.sh --check
+cd /path/to/hive-mcp && bin/hive-mcp-foss     # restart the backend
+bb-mcp setup --check                           # then recheck the client side
 ```
 
 **Thorough:** Verify full startup chain:
 ```bash
-# 1. Check bb-mcp location
-echo $BB_MCP_DIR
-ls $BB_MCP_DIR/bb.edn
+# 1. Check bb-mcp location: the anchor and where it points
+readlink -f ~/.local/share/hive-mcp/bb-mcp
+ls ~/.local/share/hive-mcp/bb-mcp/bb.edn ~/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh
 
 # 2. Check hive-mcp compiles
 cd /path/to/hive-mcp
@@ -1025,9 +1041,8 @@ systemctl --user disable hive-mcp-nrepl.service
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `BB_MCP_DIR` | `~/PP/bb-mcp` | Path to bb-mcp |
-| `HIVE_MCP_DIR` | Script directory | Path to hive-mcp |
-| `BB_MCP_NREPL_PORT` | `7910` | nREPL port |
+| `BB_MCP_DIR` | `~/bb-mcp` | Where `hive setup` clones bb-mcp when `~/.local/share/hive-mcp/bb-mcp` does not already resolve. Read only at setup time; clients always launch through the anchor |
+| `BB_MCP_NREPL_PORT` | `<project>/.nrepl-port`, else `7910` | nREPL port bb-mcp connects to; set in the client entry only when non-default (`bb-mcp setup --port N`) |
 | `OPENROUTER_API_KEY` | (none) | OpenRouter API key |
 | `CHROMA_HOST` | `localhost` | Chroma server host |
 | `CHROMA_PORT` | `8000` | Chroma server port |
@@ -1064,9 +1079,9 @@ If you're still stuck:
    cat ~/.config/hive-mcp/server.log
    ```
 
-2. **Run pre-flight check:**
+2. **Run the setup check:**
    ```bash
-   ./start-bb-mcp.sh --check
+   bb-mcp setup --check
    ```
 
 3. **File an issue** with:

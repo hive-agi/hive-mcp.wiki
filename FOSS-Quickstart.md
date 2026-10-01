@@ -52,7 +52,9 @@ curl -fsSL https://hive-mcp.com/install.sh | sh -s -- --setup
 ```
 
 That installs the `hive` CLI, writes the setup skills into `~/.claude/skills`,
-clones the host, starts the services and registers it with Claude Code. Drop
+clones the host, starts the services, installs bb-mcp at
+`~/.local/share/hive-mcp/bb-mcp` and registers `hive` with your MCP clients through
+`bb-mcp setup`. Drop
 `--setup` to stop after the CLI and the skills, and let Claude Code drive the
 rest: start it and say *"help me set up a FOSS build of the hive-mcp harness"*.
 
@@ -71,11 +73,17 @@ bin/hive-mcp-foss
 (compose reporting a container as running is not the same as its process accepting
 connections), then execs the nREPL.
 
-Then point your MCP client at it:
+That is the backend. Clients do not launch it; they launch bb-mcp, which talks to it
+over nREPL. Point your MCP clients at it through bb-mcp:
 
 ```bash
-claude mcp add hive -- /path/to/hive-mcp/bin/hive-mcp-foss
+git clone https://github.com/hive-agi/bb-mcp
+bb-mcp/bb-mcp setup            # publishes ~/.local/share/hive-mcp/bb-mcp, registers hive
+bb-mcp/bb-mcp setup --check    # verify
 ```
+
+Wherever bb-mcp is checked out becomes the reference. See [[Installation]] for the
+flags and a manual JSON entry.
 
 ### Knobs
 
