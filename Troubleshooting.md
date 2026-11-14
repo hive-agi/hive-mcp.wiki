@@ -300,6 +300,22 @@ Then update Emacs config:
 
 ---
 
+## Milvus Issues
+
+### Symptom: memory reads return empty or "read incomplete" while the knowledge graph still works
+
+**Cause:** The server started without Milvus credentials and Milvus (auth enabled) answers 401 to every data call.
+
+**Diagnose:**
+```bash
+kubectl -n milvus logs deploy/milvus --since=2m | grep -c 'code=401'
+```
+A non-zero count means unauthenticated calls are reaching Milvus.
+
+**Fix:** Set `MILVUS_TOKEN`, or `MILVUS_USER` + `MILVUS_PASSWORD` (pass: refs allowed), or the config.edn keys from [[Infrastructure-Setup]] section 6b, then restart hive-mcp.
+
+---
+
 ## Ollama Issues
 
 ### Symptom: "Model not found" or empty response

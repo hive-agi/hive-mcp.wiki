@@ -37,6 +37,7 @@ it before running it.
 | [[Verifying-The-Install]] | What the one-liner trusts, what it proves, how to check it |
 | [[Infrastructure-Setup]] | Docker, Ollama, OpenRouter, Chroma |
 | [[Ecosystem]] | Architecture, open source strategy, contributing |
+| [[Open-and-Closed-Code]] | Which repos are open, which are proprietary, and what may cross |
 | [[Interfaces-and-Protocols]] | All ~49 Clojure protocols with method signatures |
 | [[ADR-0007-hive-addons-architecture]] | Why the addon architecture looks like this |
 | [[Addon-Classpath-Discovery]] | How manifests are found and loaded |

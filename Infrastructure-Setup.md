@@ -643,6 +643,39 @@ ls ~/.config/hive-mcp/
 
 ---
 
+## 6b. Milvus Authentication
+
+When Milvus runs with `authorizationEnabled: true` (for example the k8s deployment), every request needs a bearer token, otherwise Milvus answers HTTP 401.
+
+hive-milvus resolves the token in this order:
+
+1. `MILVUS_TOKEN` if set.
+2. Otherwise it composes `user:password` from `MILVUS_USER` and `MILVUS_PASSWORD`.
+
+Values may be plain strings or `pass:<path>` references resolved through the password-store `pass` command, e.g. `MILVUS_PASSWORD=pass:milvus/root-password`.
+
+The same keys can be set in config.edn under `:memory :stores :milvus` as `:user` and `:password`:
+
+```edn
+{:memory {:stores {:milvus {:host "milvus.example.internal"
+                            :port 19530
+                            :transport :http
+                            :user "root"
+                            :password "pass:milvus/root-password"}}}}
+```
+
+Note that the raw password is dropped from the resolved config after the token is built.
+
+Verify that authenticated calls stop 401ing:
+
+```bash
+kubectl -n milvus logs deploy/milvus --since=2m | grep -c 'code=401'
+```
+
+This should print `0`.
+
+---
+
 ## 7. Full Stack Quick Start
 
 To start everything at once:
