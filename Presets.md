@@ -8,9 +8,9 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  presets/*.md  →  preset_migrate()  →  Chroma Vector DB │
+│  presets/*.md  →  preset migrate  →  Chroma Vector DB   │
 │                                                         │
-│  swarm_spawn(presets: ["tdd", "clarity"])              │
+│  swarm command="agent spawn" presets=["tdd","clarity"]  │
 │       ↓                                                 │
 │  Agent receives combined system prompts                 │
 └─────────────────────────────────────────────────────────┘
@@ -18,8 +18,9 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 
 ## Available Presets (47)
 
-> The tables below cover the main categories. Run `preset list` for the authoritative
-> current set, or `preset search "<describe the job>"` to find one by intent.
+> The tables below cover the main categories. Run `swarm command="preset list"` for the
+> authoritative current set, or `swarm command="preset search"` with a description of the
+> job to find one by intent.
 > See also [[Agents-and-Skills]] for how presets differ from agent definitions.
 
 ### Core Agent Types
@@ -72,23 +73,26 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 | `mcp-first` | Prefer MCP tools over native tools |
 | `planner-nih` | NIH audit planning |
 
-## MCP Tools
+## Preset Tools (via `swarm`)
 
-| Tool | Purpose | Example |
+All preset operations are subcommands of the `swarm` root (`preset` is a hidden root,
+re-exposed as a subdomain).
+
+| Call | Purpose | Example |
 |------|---------|---------|
-| `preset_list` | List all presets with metadata | `preset_list()` |
-| `preset_get(name)` | Get full preset content | `preset_get(name: "tdd")` |
-| `preset_search(query)` | Semantic search by description | `preset_search(query: "testing methodology")` |
-| `preset_migrate(directory)` | Migrate .md files to Chroma | `preset_migrate(directory: "/path/to/project")` |
-| `preset_add(name, content)` | Add custom preset | `preset_add(name: "my-preset", content: "...")` |
-| `preset_delete(name)` | Remove preset from Chroma | `preset_delete(name: "my-preset")` |
-| `preset_status` | Get Chroma config and counts | `preset_status()` |
+| `swarm` → `preset list` | List all presets with metadata | `swarm(command="preset list")` |
+| `swarm` → `preset get` | Get full preset content | `swarm(command="preset get", name: "tdd")` |
+| `swarm` → `preset search` | Semantic search by description | `swarm(command="preset search", query: "testing methodology")` |
+| `swarm` → `preset migrate` | Migrate .md files to Chroma | `swarm(command="preset migrate", directory: "/path/to/project")` |
+| `swarm` → `preset add` | Add custom preset | `swarm(command="preset add", name: "my-preset", content: "...")` |
+| `swarm` → `preset delete` | Remove preset from Chroma | `swarm(command="preset delete", name: "my-preset")` |
+| `swarm` → `preset status` | Get Chroma config and counts | `swarm(command="preset status")` |
 
 ## Preset Lifecycle
 
 ```
 1. Edit presets/*.md files
-2. Run preset_migrate(directory: "/path/to/hive-mcp")
+2. Run swarm(command: "preset migrate", directory: "/path/to/hive-mcp")
 3. Chroma updated with new embeddings
 4. Semantic search now finds updated content
 ```
@@ -97,27 +101,27 @@ Presets are markdown files in the `presets/` directory that get migrated to Chro
 
 ```clojure
 ;; After editing presets/my-new-preset.md
-preset_migrate(directory: "/home/user/hive-mcp")
+swarm(command: "preset migrate", directory: "/home/user/hive-mcp")
 ;; → {:migrated 27, :errors 0}
 
 ;; Verify
-preset_list()
+swarm(command: "preset list")
 ;; → Shows all presets including new one
 ```
 
 ## Using Presets
 
-### With swarm_spawn
+### With `swarm` → `agent spawn`
 
 ```clojure
 ;; Single preset
-swarm_spawn(name: "test-runner", presets: ["tdd"])
+swarm(command: "agent spawn", name: "test-runner", presets: ["tdd"])
 
 ;; Multiple presets (combined)
-swarm_spawn(name: "quality-checker", presets: ["tdd", "reviewer", "solid"])
+swarm(command: "agent spawn", name: "quality-checker", presets: ["tdd", "reviewer", "solid"])
 
 ;; With role shorthand
-swarm_spawn(name: "docs-writer", role: "documenter")
+swarm(command: "agent spawn", name: "docs-writer", role: "documenter")
 ```
 
 ### Preset Combination
@@ -160,7 +164,7 @@ You are a specialized agent for [purpose].
 
 ### Category Options
 
-When adding via `preset_add`, use one of these categories:
+When adding via `swarm command="preset add"`, use one of these categories:
 
 | Category | Use For |
 |----------|---------|
@@ -174,7 +178,8 @@ When adding via `preset_add`, use one of these categories:
 ### Adding Custom Preset
 
 ```clojure
-preset_add(
+swarm(
+  command: "preset add",
   name: "my-project-conventions",
   content: "# My Project Conventions\n\n## Naming\n- Use snake_case for files\n- Use kebab-case for namespaces\n\n## Testing\n- Every public fn needs a test",
   category: "custom",
@@ -210,15 +215,15 @@ Find presets by describing what you need:
 
 ```clojure
 ;; Find testing-related presets
-preset_search(query: "test driven development methodology")
+swarm(command: "preset search", query: "test driven development methodology")
 ;; → [tdd, tester, reviewer]
 
 ;; Find coordination presets
-preset_search(query: "multi-agent orchestration")
+swarm(command: "preset search", query: "multi-agent orchestration")
 ;; → [hivemind, task-coordinator]
 
 ;; Find architecture presets
-preset_search(query: "domain driven design patterns")
+swarm(command: "preset search", query: "domain driven design patterns")
 ;; → [ddd, architect, solid]
 ```
 
@@ -229,7 +234,7 @@ preset_search(query: "domain driven design patterns")
 3. **Add role** - `reviewer`, `documenter`, etc. for specialization
 4. **Keep presets focused** - One concern per preset
 5. **Use semantic search** - Find existing presets before creating new ones
-6. **Migrate after edits** - Run `preset_migrate` after changing .md files
+6. **Migrate after edits** - Run `swarm command="preset migrate"` after changing .md files
 
 ## Troubleshooting
 
@@ -237,23 +242,23 @@ preset_search(query: "domain driven design patterns")
 
 ```clojure
 ;; Re-migrate to sync Chroma
-preset_migrate(directory: "/path/to/hive-mcp")
+swarm(command: "preset migrate", directory: "/path/to/hive-mcp")
 ```
 
 ### Semantic search returns wrong results
 
 ```clojure
 ;; Check preset status
-preset_status()
+swarm(command: "preset status")
 ;; Verify Chroma is configured and count matches file count
 ```
 
 ### Custom preset not persisting
 
-Custom presets added via `preset_add` are stored in Chroma only. To make them permanent, create a `.md` file in `presets/` and run `preset_migrate`.
+Custom presets added via `swarm command="preset add"` are stored in Chroma only. To make them permanent, create a `.md` file in `presets/` and run `swarm command="preset migrate"`.
 
 ## Related Pages
 
-- [[Session-Continuity]] - Using presets with /wrap and /catchup
+- [[Session-Continuity]] - Using presets with catchup and wrap
 - [[Infrastructure-Setup]] - Chroma configuration for semantic search
 - [[Seed-Memories]] - Bootstrap knowledge that complements presets

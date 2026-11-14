@@ -6,12 +6,11 @@ This page documents the most commonly used hive-mcp MCP tools organized by categ
 
 ---
 
-## ⚠️ Naming: this page uses the legacy flat tool names
+## ⚠️ Naming: flat tool names and their consolidated forms
 
-The tool surface was consolidated into **domain roots with subcommands**. The examples
-below still use the pre-consolidation flat names (`mcp_memory_add`, `swarm_spawn`,
-`hivemind_shout`). The *semantics and parameters* are still accurate — only the call shape
-changed. Translate as you read:
+The tool surface is **domain roots with subcommands**. A few tables and examples below still
+show the pre-consolidation flat names (`mcp_memory_add`, `swarm_spawn`); the *semantics and
+parameters* are accurate — only the call shape changed. Translate as you read:
 
 | Legacy flat name | Consolidated form |
 |---|---|
@@ -19,17 +18,31 @@ changed. Translate as you read:
 | `mcp_memory_query` / `_query_metadata` | `memory` → `query` |
 | `mcp_memory_get_full` | `memory` → `get` |
 | `mcp_memory_search_semantic` | `memory` → `search` |
-| `swarm_spawn` / `_kill` / `_status` | `agent` → `spawn` / `kill` / `status` |
-| `swarm_dispatch` | `agent` → `dispatch` |
-| `swarm_broadcast` | `hivemind` → `shout` |
-| `hivemind_shout` / `_ask` / `_status` | `hivemind` → `shout` / `ask` / `status` |
+| `swarm_spawn` / `_kill` / `_status` | `swarm` → `agent spawn` / `agent kill` / `agent status` |
+| `swarm_dispatch` | `swarm` → `agent dispatch` |
+| `swarm_collect` | `swarm` → `agent collect` |
+| `swarm_broadcast` | `swarm` → `agent broadcast` |
+| `swarm_ask` (hivemind) | `swarm` → `ask` |
+| `hivemind_shout` / `_ask` / `_status` | `swarm` → `hivemind shout` / `hivemind ask` / `hivemind status` |
+| `preset_list` / `_get` / `_search` | `swarm` → `preset list` / `preset get` / `preset search` |
+| `preset_add` / `_delete` / `_status` / `_migrate` | `swarm` → `preset add` / `preset delete` / `preset status` / `preset migrate` |
+| `wrap_crystallize` | `project` → `session wrap` |
+| `session_complete` | `project` → `session complete` |
+| `session_catchup` | `project` → `workflow catchup` |
+| `read_file` / `file_write` / `grep` / `glob_files` | `fs` → `read` / `write` / `grep` / `glob` |
+| `magit_status` / `_commit` / `_push` / `_pull` / `_stage` | `git` → `status` / `commit` / `push` / `pull` / `stage` |
+| `cider_eval_silent` / `cider_doc` / `kondo_lint` | `code` → `eval` / `doc` / `lint` |
 
-So `mcp_memory_add(content: "...", type: "decision")` is now
-`memory(command: "add", content: "...", type: "decision")`.
+So `memory(command="add", content: "...", type: "decision")` is now
+`memory(command: "add", content: "...", type: "decision")`, and
+`swarm(command="agent spawn", name: "x", presets: ["tdd"])` is now
+`swarm(command: "agent spawn", name: "x", presets: ["tdd"])`.
 
-Core ships roots for `memory`, `project`, `code`, `swarm`, `fs`, `git`, `emacs`, `preset`,
-`web`, `events`, `multi` and `migrate-kanban`; addons contribute more. `multi` batches any
-of them into a single call — see the DSL verbs below.
+Core ships nine **visible** roots — `fs`, `code`, `memory`, `project`, `swarm`, `git`,
+`emacs`, `web` and `multi`; addons contribute more. Three roots are hidden from `tools/list`
+and re-exposed as subdomains of the parent they belong to (`preset`, `migrate-kanban` and
+`transcript`); `events` — like `auth` — is cross-cutting rather than a domain. `multi`
+batches any of them into a single call — see the DSL verbs below.
 
 ### DSL verbs (for `multi`)
 
@@ -65,9 +78,10 @@ above as authoritative and the bodies below as reference for parameters and sema
 
 ## Hivemind Communication
 
-Tools for coordinating between lings and the human coordinator.
+Tools for coordinating between lings and the human coordinator. These live under the
+`swarm` root as its `hivemind` subdomain.
 
-### hivemind_shout
+### hivemind shout
 
 **Purpose**: Broadcast status/progress to the hivemind coordinator in real-time.
 
@@ -83,16 +97,16 @@ Tools for coordinating between lings and the human coordinator.
 **Example Usage**:
 ```
 # Report task start
-hivemind_shout(event_type="started", task="Implement auth module", directory="/path/to/project")
+swarm(command="hivemind shout", event_type="started", task="Implement auth module", directory="/path/to/project")
 
 # Report progress
-hivemind_shout(event_type="progress", message="Completed 3/5 endpoints", directory="/path/to/project")
+swarm(command="hivemind shout", event_type="progress", message="Completed 3/5 endpoints", directory="/path/to/project")
 
 # Report completion
-hivemind_shout(event_type="completed", message="Auth module implemented with tests", directory="/path/to/project")
+swarm(command="hivemind shout", event_type="completed", message="Auth module implemented with tests", directory="/path/to/project")
 
 # Report being blocked
-hivemind_shout(event_type="blocked", message="Need clarification on OAuth provider", directory="/path/to/project")
+swarm(command="hivemind shout", event_type="blocked", message="Need clarification on OAuth provider", directory="/path/to/project")
 ```
 
 **Common Patterns**:
@@ -103,7 +117,7 @@ hivemind_shout(event_type="blocked", message="Need clarification on OAuth provid
 
 ---
 
-### hivemind_ask
+### hivemind ask
 
 **Purpose**: Request a decision from the human coordinator. **Blocks** until response received.
 
@@ -118,14 +132,14 @@ hivemind_shout(event_type="blocked", message="Need clarification on OAuth provid
 **Example Usage**:
 ```
 # Multiple choice question
-hivemind_ask(
+swarm(command="hivemind ask", 
   question="Should I delete these 50 unused files?",
   options=["yes", "no", "show me first"],
   directory="/path/to/project"
 )
 
 # Free-form question
-hivemind_ask(
+swarm(command="hivemind ask", 
   question="What naming convention should I use for the new API endpoints?",
   directory="/path/to/project"
 )
@@ -139,7 +153,7 @@ hivemind_ask(
 
 ---
 
-### hivemind_status
+### hivemind status
 
 **Purpose**: Get current hivemind coordinator status including active agents and pending questions.
 
@@ -150,7 +164,7 @@ hivemind_ask(
 
 **Example Usage**:
 ```
-hivemind_status(directory="/path/to/project")
+swarm(command="hivemind status", directory="/path/to/project")
 ```
 
 **Returns**:
@@ -160,11 +174,11 @@ hivemind_status(directory="/path/to/project")
 
 ---
 
-## Memory System
+## Memory System (`memory`)
 
 Persistent project memory stored in Chroma vector database.
 
-### mcp_memory_add
+### memory add
 
 **Purpose**: Store a memory entry (note, convention, decision, or snippet).
 
@@ -181,7 +195,7 @@ Persistent project memory stored in Chroma vector database.
 **Example Usage**:
 ```
 # Store a decision
-mcp_memory_add(
+memory(command="add", 
   type="decision",
   content="Use PostgreSQL for primary storage due to JSONB support and team expertise",
   tags=["architecture", "database"],
@@ -190,7 +204,7 @@ mcp_memory_add(
 )
 
 # Store a code snippet
-mcp_memory_add(
+memory(command="add", 
   type="snippet",
   content="(defn safe-get [m k default] (or (get m k) default))",
   tags=["clojure", "utils"],
@@ -199,7 +213,7 @@ mcp_memory_add(
 )
 
 # Store a convention
-mcp_memory_add(
+memory(command="add", 
   type="convention",
   content="All API handlers must validate input at boundary using spec",
   tags=["api", "validation"],
@@ -217,7 +231,7 @@ mcp_memory_add(
 
 ---
 
-### mcp_memory_query / mcp_memory_query_metadata
+### memory query / query metadata
 
 **Purpose**: Retrieve memory entries by type with optional filtering.
 
@@ -233,23 +247,23 @@ mcp_memory_add(
 **Example Usage**:
 ```
 # Get all decisions
-mcp_memory_query(type="decision", directory="/path/to/project")
+memory(command="query", type="decision", directory="/path/to/project")
 
 # Get conventions tagged with "api"
-mcp_memory_query(type="convention", tags=["api"], directory="/path/to/project")
+memory(command="query", type="convention", tags=["api"], directory="/path/to/project")
 
 # Efficient metadata-only query (10x fewer tokens)
-mcp_memory_query_metadata(type="note", limit=50, directory="/path/to/project")
+memory(command="query", verbosity="metadata", type="note", limit=50, directory="/path/to/project")
 ```
 
 **Common Patterns**:
 - Use `_metadata` variant for browsing/listing (saves tokens)
-- Follow up with `mcp_memory_get_full` for specific entries
+- Follow up with `memory command="get"` for specific entries
 - Filter by tags when looking for specific topics
 
 ---
 
-### mcp_memory_get_full
+### memory get
 
 **Purpose**: Get full content of a memory entry by ID.
 
@@ -261,12 +275,12 @@ mcp_memory_query_metadata(type="note", limit=50, directory="/path/to/project")
 **Example Usage**:
 ```
 # After getting IDs from metadata query
-mcp_memory_get_full(id="abc123-def456")
+memory(command="get", id="abc123-def456")
 ```
 
 ---
 
-### mcp_memory_search_semantic
+### memory search
 
 **Purpose**: Find conceptually related entries using vector similarity search.
 
@@ -280,10 +294,10 @@ mcp_memory_get_full(id="abc123-def456")
 **Example Usage**:
 ```
 # Find entries about error handling
-mcp_memory_search_semantic(query="how do we handle API errors and validation failures")
+memory(command="search", query="how do we handle API errors and validation failures")
 
 # Find architecture decisions about caching
-mcp_memory_search_semantic(query="caching strategy", type="decision")
+memory(command="search", query="caching strategy", type="decision")
 ```
 
 **Common Patterns**:
@@ -293,11 +307,11 @@ mcp_memory_search_semantic(query="caching strategy", type="decision")
 
 ---
 
-## Swarm Coordination
+## Swarm Coordination (`swarm`)
 
 Tools for managing parallel Claude agents (lings).
 
-### swarm_spawn
+### swarm agent spawn
 
 **Purpose**: Create a new Claude ling instance for parallel work.
 
@@ -313,13 +327,13 @@ Tools for managing parallel Claude agents (lings).
 **Example Usage**:
 ```
 # Spawn a TDD-focused ling
-swarm_spawn(name="test-writer", presets=["tdd"], cwd="/path/to/project")
+swarm(command="agent spawn", name="test-writer", presets=["tdd"], cwd="/path/to/project")
 
 # Spawn a documentation ling
-swarm_spawn(name="docs-writer", presets=["documenter"], cwd="/path/to/project")
+swarm(command="agent spawn", name="docs-writer", presets=["documenter"], cwd="/path/to/project")
 
 # Spawn with multiple presets
-swarm_spawn(name="careful-coder", presets=["clarity", "tdd"], cwd="/path/to/project")
+swarm(command="agent spawn", name="careful-coder", presets=["clarity", "tdd"], cwd="/path/to/project")
 ```
 
 **Common Patterns**:
@@ -329,7 +343,7 @@ swarm_spawn(name="careful-coder", presets=["clarity", "tdd"], cwd="/path/to/proj
 
 ---
 
-### swarm_dispatch
+### swarm agent dispatch
 
 **Purpose**: Send a task/prompt to a specific ling.
 
@@ -343,7 +357,7 @@ swarm_spawn(name="careful-coder", presets=["clarity", "tdd"], cwd="/path/to/proj
 
 **Example Usage**:
 ```
-swarm_dispatch(
+swarm(command="agent dispatch", 
   slave_id="ling-abc123",
   prompt="Write unit tests for the auth module in src/auth/",
   files=["src/auth/auth_test.clj"]
@@ -357,7 +371,7 @@ swarm_dispatch(
 
 ---
 
-### swarm_status
+### swarm agent status
 
 **Purpose**: Get status of all active lings or a specific ling.
 
@@ -369,15 +383,15 @@ swarm_dispatch(
 **Example Usage**:
 ```
 # Get all lings status
-swarm_status()
+swarm(command="agent status", )
 
 # Get specific ling status
-swarm_status(slave_id="ling-abc123")
+swarm(command="agent status", slave_id="ling-abc123")
 ```
 
 ---
 
-### swarm_kill
+### swarm agent kill
 
 **Purpose**: Terminate a ling instance.
 
@@ -390,15 +404,15 @@ swarm_status(slave_id="ling-abc123")
 **Example Usage**:
 ```
 # Kill specific ling
-swarm_kill(slave_id="ling-abc123")
+swarm(command="agent kill", slave_id="ling-abc123")
 
 # Kill all lings in project
-swarm_kill(slave_id="all", directory="/path/to/project")
+swarm(command="agent kill", slave_id="all", directory="/path/to/project")
 ```
 
 ---
 
-### swarm_broadcast
+### swarm agent broadcast
 
 **Purpose**: Send the same prompt to all active lings simultaneously.
 
@@ -409,16 +423,16 @@ swarm_kill(slave_id="all", directory="/path/to/project")
 
 **Example Usage**:
 ```
-swarm_broadcast(prompt="Stop current work and prepare for wrap")
+swarm(command="agent broadcast", prompt="Stop current work and prepare for wrap")
 ```
 
 ---
 
-## File Operations
+## File Operations (`fs`)
 
 Tools for reading and writing files.
 
-### read_file
+### fs read
 
 **Purpose**: Read contents of a file.
 
@@ -432,15 +446,15 @@ Tools for reading and writing files.
 **Example Usage**:
 ```
 # Read entire file
-read_file(path="/path/to/project/src/core.clj")
+fs(command="read", path="/path/to/project/src/core.clj")
 
 # Read specific section
-read_file(path="/path/to/project/src/core.clj", offset=100, limit=50)
+fs(command="read", path="/path/to/project/src/core.clj", offset=100, limit=50)
 ```
 
 ---
 
-### file_write
+### fs write
 
 **Purpose**: Write content to a file. Creates parent directories if needed.
 
@@ -452,7 +466,7 @@ read_file(path="/path/to/project/src/core.clj", offset=100, limit=50)
 
 **Example Usage**:
 ```
-file_write(
+fs(command="write", 
   file_path="/path/to/project/src/new_module.clj",
   content="(ns project.new-module)\n\n(defn hello [] \"world\")"
 )
@@ -460,7 +474,7 @@ file_write(
 
 ---
 
-### grep
+### fs grep
 
 **Purpose**: Search for patterns in files using ripgrep.
 
@@ -475,15 +489,15 @@ file_write(
 **Example Usage**:
 ```
 # Find all defn declarations
-grep(pattern="defn.*handler", include="*.clj", path="/path/to/project/src")
+fs(command="grep", pattern="defn.*handler", include="*.clj", path="/path/to/project/src")
 
 # Find TODO comments
-grep(pattern="TODO", path="/path/to/project")
+fs(command="grep", pattern="TODO", path="/path/to/project")
 ```
 
 ---
 
-### glob_files
+### fs glob
 
 **Purpose**: Find files matching a glob pattern.
 
@@ -496,21 +510,21 @@ grep(pattern="TODO", path="/path/to/project")
 **Example Usage**:
 ```
 # Find all Clojure files
-glob_files(pattern="**/*.clj", path="/path/to/project")
+fs(command="glob", pattern="**/*.clj", path="/path/to/project")
 
 # Find test files
-glob_files(pattern="**/*_test.clj", path="/path/to/project")
+fs(command="glob", pattern="**/*_test.clj", path="/path/to/project")
 ```
 
 ---
 
-## Git (Magit)
+## Git (`git`)
 
-Git operations through Emacs Magit integration.
+Git operations through the Emacs Magit integration, exposed under the `git` root.
 
 > **Important**: Always pass `directory` to target your project, not the MCP server's directory.
 
-### magit_status
+### git status
 
 **Purpose**: Get comprehensive git status including branch, files, and commits.
 
@@ -521,7 +535,7 @@ Git operations through Emacs Magit integration.
 
 **Example Usage**:
 ```
-magit_status(directory="/path/to/project")
+git(command="status", directory="/path/to/project")
 ```
 
 **Returns**:
@@ -533,7 +547,7 @@ magit_status(directory="/path/to/project")
 
 ---
 
-### magit_commit
+### git commit
 
 **Purpose**: Create a git commit.
 
@@ -546,13 +560,13 @@ magit_status(directory="/path/to/project")
 
 **Example Usage**:
 ```
-magit_commit(
+git(command="commit", 
   message="feat: Add user authentication module",
   directory="/path/to/project"
 )
 
 # Stage all and commit
-magit_commit(
+git(command="commit", 
   message="fix: Resolve null pointer in parser",
   all=true,
   directory="/path/to/project"
@@ -561,7 +575,7 @@ magit_commit(
 
 ---
 
-### magit_push / magit_pull
+### git push / git pull
 
 **Purpose**: Sync with remote repository.
 
@@ -574,18 +588,18 @@ magit_commit(
 **Example Usage**:
 ```
 # Push changes
-magit_push(directory="/path/to/project")
+git(command="push", directory="/path/to/project")
 
 # Push new branch with upstream
-magit_push(directory="/path/to/project", set_upstream=true)
+git(command="push", directory="/path/to/project", set_upstream=true)
 
 # Pull from upstream
-magit_pull(directory="/path/to/project")
+git(command="pull", directory="/path/to/project")
 ```
 
 ---
 
-### magit_stage
+### git stage
 
 **Purpose**: Stage files for commit.
 
@@ -598,25 +612,25 @@ magit_pull(directory="/path/to/project")
 **Example Usage**:
 ```
 # Stage specific file
-magit_stage(files="src/core.clj", directory="/path/to/project")
+git(command="stage", files="src/core.clj", directory="/path/to/project")
 
 # Stage all modified
-magit_stage(files="all", directory="/path/to/project")
+git(command="stage", files="all", directory="/path/to/project")
 ```
 
 ---
 
-## Session Lifecycle
+## Session Lifecycle (`project`)
 
 Tools for managing work sessions with context preservation.
 
-### mcp_run_workflow("catchup")
+### project workflow catchup
 
 **Purpose**: Restore context at session start. Loads recent decisions, conventions, and work state.
 
 **Example Usage**:
 ```
-mcp_run_workflow(name="catchup", args={"directory": "/path/to/project"})
+project(command="workflow catchup", directory="/path/to/project")
 ```
 
 **Common Patterns**:
@@ -626,18 +640,18 @@ mcp_run_workflow(name="catchup", args={"directory": "/path/to/project"})
 
 ---
 
-### mcp_run_workflow("wrap")
+### project session wrap (workflow)
 
 **Purpose**: End session with summary and memory crystallization.
 
 **Example Usage**:
 ```
-mcp_run_workflow(name="wrap", args={"directory": "/path/to/project"})
+project(command="session wrap", directory="/path/to/project")
 ```
 
 ---
 
-### wrap_crystallize
+### project session wrap
 
 **Purpose**: Persist session learnings to long-term memory.
 
@@ -650,10 +664,10 @@ mcp_run_workflow(name="wrap", args={"directory": "/path/to/project"})
 **Example Usage**:
 ```
 # For coordinator
-wrap_crystallize(directory="/path/to/project")
+project(command="session wrap", directory="/path/to/project")
 
 # For lings (CRITICAL: pass agent_id)
-wrap_crystallize(directory="/path/to/project", agent_id="ling-abc123")
+project(command="session wrap", directory="/path/to/project", agent_id="ling-abc123")
 ```
 
 **Common Patterns**:
@@ -663,7 +677,7 @@ wrap_crystallize(directory="/path/to/project", agent_id="ling-abc123")
 
 ---
 
-### session_complete
+### project session complete
 
 **Purpose**: Complete ling session: commits changes, moves kanban tasks, crystallizes wrap. All-in-one session end.
 
@@ -677,7 +691,7 @@ wrap_crystallize(directory="/path/to/project", agent_id="ling-abc123")
 
 **Example Usage**:
 ```
-session_complete(
+project(command="session complete", 
   commit_msg="feat: Implement user registration flow",
   directory="/path/to/project",
   agent_id="ling-abc123",
@@ -692,11 +706,11 @@ session_complete(
 
 ---
 
-## Clojure Development
+## Clojure Development (`code`)
 
-Tools for Clojure development via CIDER.
+Clojure development tools, exposed under the `code` root.
 
-### cider_eval_silent
+### code eval
 
 **Purpose**: Evaluate Clojure code silently (no REPL output). Fast for routine operations.
 
@@ -708,23 +722,23 @@ Tools for Clojure development via CIDER.
 **Example Usage**:
 ```
 # Evaluate expression
-cider_eval_silent(code="(+ 1 2 3)")
+code(command="eval", code="(+ 1 2 3)")
 
 # Load namespace
-cider_eval_silent(code="(require '[my.namespace :as ns])")
+code(command="eval", code="(require '[my.namespace :as ns])")
 
 # Run tests
-cider_eval_silent(code="(clojure.test/run-tests 'my.namespace-test)")
+code(command="eval", code="(clojure.test/run-tests 'my.namespace-test)")
 ```
 
 **Common Patterns**:
 - Use for routine evaluations
-- Prefer over `cider_eval_explicit` unless debugging
+- Prefer over `code eval explicit` unless debugging
 - Good for automated checks and data queries
 
 ---
 
-### cider_doc / cider_info
+### code doc / code info
 
 **Purpose**: Get documentation and metadata for Clojure symbols.
 
@@ -736,16 +750,16 @@ cider_eval_silent(code="(clojure.test/run-tests 'my.namespace-test)")
 **Example Usage**:
 ```
 # Get docstring
-cider_doc(symbol="map")
-cider_doc(symbol="clojure.string/join")
+code(command="doc", symbol="map")
+code(command="doc", symbol="clojure.string/join")
 
 # Get full metadata (namespace, arglists, source location, specs)
-cider_info(symbol="defn")
+code(command="info", symbol="defn")
 ```
 
 ---
 
-### kondo_lint
+### code lint
 
 **Purpose**: Lint Clojure code using clj-kondo.
 
@@ -758,13 +772,13 @@ cider_info(symbol="defn")
 **Example Usage**:
 ```
 # Lint single file
-kondo_lint(path="/path/to/project/src/core.clj")
+code(command="lint", path="/path/to/project/src/core.clj")
 
 # Lint directory, errors only
-kondo_lint(path="/path/to/project/src", level="error")
+code(command="lint", path="/path/to/project/src", level="error")
 
 # Full lint with warnings
-kondo_lint(path="/path/to/project/src", level="warning")
+code(command="lint", path="/path/to/project/src", level="warning")
 ```
 
 **Common Patterns**:
@@ -775,22 +789,22 @@ kondo_lint(path="/path/to/project/src", level="warning")
 
 ## Quick Reference Card
 
-| Task | Tool | Key Params |
+| Task | Call | Key Params |
 |------|------|------------|
-| Report status | `hivemind_shout` | `event_type`, `message` |
-| Ask human | `hivemind_ask` | `question`, `options` |
-| Store knowledge | `mcp_memory_add` | `type`, `content`, `tags` |
-| Find knowledge | `mcp_memory_search_semantic` | `query` |
-| Spawn worker | `swarm_spawn` | `name`, `presets`, `cwd` |
-| Send task | `swarm_dispatch` | `slave_id`, `prompt` |
-| Read file | `read_file` | `path` |
-| Write file | `file_write` | `file_path`, `content` |
-| Git status | `magit_status` | `directory` |
-| Commit | `magit_commit` | `message`, `directory` |
-| Start session | `mcp_run_workflow` | `name="catchup"` |
-| End session | `session_complete` | `commit_msg`, `agent_id` |
-| Eval Clojure | `cider_eval_silent` | `code` |
-| Lint code | `kondo_lint` | `path` |
+| Report status | `swarm command="hivemind shout"` | `event_type`, `message` |
+| Ask human | `swarm command="hivemind ask"` | `question`, `options` |
+| Store knowledge | `memory command="add"` | `type`, `content`, `tags` |
+| Find knowledge | `memory command="search"` | `query` |
+| Spawn worker | `swarm command="agent spawn"` | `name`, `presets`, `cwd` |
+| Send task | `swarm command="agent dispatch"` | `slave_id`, `prompt` |
+| Read file | `fs command="read"` | `path` |
+| Write file | `fs command="write"` | `file_path`, `content` |
+| Git status | `git command="status"` | `directory` |
+| Commit | `git command="commit"` | `message`, `directory` |
+| Start session | `project command="workflow catchup"` | `directory` |
+| End session | `project command="session complete"` | `commit_msg`, `agent_id` |
+| Eval Clojure | `code command="eval"` | `code` |
+| Lint code | `code command="lint"` | `path` |
 
 ---
 

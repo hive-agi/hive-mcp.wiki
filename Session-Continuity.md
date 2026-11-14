@@ -1,17 +1,22 @@
 # Session Continuity
 
-Session continuity enables Claude agents to maintain context across sessions. The `/wrap` skill saves session state at the end, and `/catchup` restores it at the start of the next session.
+Session continuity lets an agent maintain context across sessions. **Wrap** saves session
+state at the end; **catchup** restores it at the start of the next session.
+
+Neither is a slash command: both are **plain requests to the model**. You say *"catch up"*
+or *"let's wrap"*, and the model calls the tools for you. The `multi` DSL verbs `s<`
+(catchup) and `s~` (wrap) do the same thing in a single call.
 
 ## Overview
 
-| Skill | Purpose | When to Use |
-|-------|---------|-------------|
-| `/wrap` | Crystallize session data into memory | End of session |
-| `/catchup` | Restore context from memory | Start of session |
+| Request | What you say | Purpose | When |
+|---------|-------------|---------|------|
+| wrap | "wrap up" | Crystallize session data into memory | End of session |
+| catchup | "catch up" | Restore context from memory | Start of session |
 
 **Data Flow:**
 ```
-Session 1 → /wrap → Chroma Memory → /catchup → Session 2
+Session 1 → wrap → Chroma Memory → catchup → Session 2
 ```
 
 ## Prerequisites
@@ -41,28 +46,24 @@ Ensure hive-mcp.el is loaded with builtin workflows enabled. See [Emacs-Configur
 (setq hive-mcp-load-builtin-workflows t)
 ```
 
-### 3. Skill Files
+### 3. Nothing to Install
 
-Copy the skill files to your Claude Code commands directory:
-
-```bash
-# Create the commands directory if it doesn't exist
-mkdir -p ~/.claude/commands
-
-# Copy skill files
-cp /path/to/hive-mcp/.claude/commands/catchup.md ~/.claude/commands/
-cp /path/to/hive-mcp/.claude/commands/wrap.md ~/.claude/commands/
-```
+Because catchup and wrap are plain requests, there are no skill files to copy into
+`.claude/commands/`. A client that still offers `/catchup` or `/wrap` is only exposing a thin
+wrapper around the same two requests.
 
 ## Usage
 
-### Starting a Session with `/catchup`
+### Starting a Session: Ask It to Catch Up
 
-At the beginning of a new session, run:
+At the beginning of a new session, just ask:
 
 ```
-/catchup
+catch up
 ```
+
+(or "read me in", "where were we?"). The model then calls
+`project command="workflow catchup"` in your project directory — or `s<` through `multi`.
 
 This retrieves:
 - **Session summaries** - Previous session notes tagged `session-summary`
@@ -98,13 +99,15 @@ This retrieves:
 2. Continue API documentation task
 ```
 
-### Ending a Session with `/wrap`
+### Ending a Session: Ask It to Wrap
 
-At the end of a session, run:
+At the end of a session, say:
 
 ```
-/wrap
+wrap up
 ```
+
+The model calls `project command="session wrap"` — or `s~` through `multi`.
 
 This crystallizes:
 - **Session summary** - Auto-generated from completed tasks and commits
@@ -114,22 +117,19 @@ This crystallizes:
 **For lings (swarm agents):** Pass your agent ID for proper attribution:
 
 ```
-mcp__hive__wrap_crystallize(
-  agent_id: "your-CLAUDE_SWARM_SLAVE_ID",
-  directory: "/path/to/your/project"
-)
+project(command="session wrap",
+        agent_id: "your-CLAUDE_SWARM_SLAVE_ID",
+        directory: "/path/to/your/project")
 ```
 
 **For coordinators:**
 ```
-mcp__hive__wrap_crystallize(
-  directory: "/path/to/your/project"
-)
+project(command="session wrap", directory: "/path/to/your/project")
 ```
 
 ## Workflow Details
 
-### What `/catchup` Does Step-by-Step
+### What Catchup Does, Step by Step
 
 1. **Query Chroma memory** for project-scoped entries:
    - Notes with `session-summary` tag (limit 3)
@@ -156,7 +156,7 @@ mcp__hive__wrap_crystallize(
 
 6. **Present summary** and ask for direction
 
-### What `/wrap` Does Step-by-Step
+### What Wrap Does, Step by Step
 
 1. **Harvest session data:**
    - Recent notes from recall buffer
@@ -172,7 +172,7 @@ mcp__hive__wrap_crystallize(
    - Calculate promotion scores based on recall patterns
    - Promote entries that exceed threshold
 
-4. **Emit wrap_notify event:**
+4. **Emit `wrap_notify` event:**
    - For hivemind coordination
    - Enables crystal permeation across agents
 
@@ -199,9 +199,9 @@ Session summaries are stored with `short` duration (7 days) by default.
 # Get your working directory
 pwd
 
-# Pass to MCP tools
-mcp__hive__wrap_crystallize(directory: "/home/user/projects/my-project")
-mcp__hive__mcp_memory_query(type: "note", directory: "/home/user/projects/my-project")
+# Pass to the tools
+project(command="session wrap", directory: "/home/user/projects/my-project")
+memory(command="query", type: "note", directory: "/home/user/projects/my-project")
 ```
 
 Without proper scoping:
@@ -219,11 +219,10 @@ Lings must pass their agent ID explicitly:
 # Get your agent ID
 echo $CLAUDE_SWARM_SLAVE_ID
 
-# Pass to wrap_crystallize
-mcp__hive__wrap_crystallize(
-  agent_id: "swarm-fix-bug-1768840244",
-  directory: "/path/to/project"
-)
+# Pass to session wrap
+project(command="session wrap",
+        agent_id: "swarm-fix-bug-1768840244",
+        directory: "/path/to/project")
 ```
 
 **Why explicit agent_id?** The MCP server runs in the coordinator's JVM, so `System.getenv("CLAUDE_SWARM_SLAVE_ID")` returns the coordinator's ID, not the ling's.
@@ -233,10 +232,9 @@ mcp__hive__wrap_crystallize(
 Coordinators can process ling wrap data:
 
 ```
-mcp__hive__mcp_permeate_crystals(
-  directory: "/path/to/project",
-  include_children: true
-)
+memory(command="permeate crystals",
+       directory: "/path/to/project",
+       include_children: true)
 ```
 
 | Parameter | Default | Description |
@@ -244,24 +242,23 @@ mcp__hive__mcp_permeate_crystals(
 | `directory` | - | Project scope for filtering wraps |
 | `include_children` | `true` | Include child project wraps (e.g., `myproject:submodule`) |
 
-### Full Session Lifecycle (session_complete)
+### Full Session Lifecycle (one call: session complete)
 
 For lings that want to commit, complete tasks, and wrap in one call:
 
 ```
-mcp__hive__session_complete(
-  commit_msg: "feat: implement user authentication",
-  task_ids: ["kanban-task-1", "kanban-task-2"],
-  agent_id: "swarm-auth-feature-123456",
-  directory: "/path/to/project"
-)
+project(command="session complete",
+        commit_msg: "feat: implement user authentication",
+        task_ids: ["kanban-task-1", "kanban-task-2"],
+        agent_id: "swarm-auth-feature-123456",
+        directory: "/path/to/project")
 ```
 
 ## Troubleshooting
 
 ### Memory Not Storing
 
-**Symptom:** `/wrap` runs but `/catchup` shows no data.
+**Symptom:** wrap runs but catchup shows no data.
 
 **Checks:**
 1. Verify Chroma is running:
@@ -276,40 +273,34 @@ mcp__hive__session_complete(
 
 3. Verify project scope:
    ```
-   mcp__hive__mcp_memory_query(type: "note", scope: "all", limit: 10)
+   memory(command="query", type: "note", scope: "all", limit: 10)
    ```
 
-### Missing Skill Files
+### No `/catchup` or `/wrap` Command
 
-**Symptom:** `/catchup` or `/wrap` command not recognized.
+**Symptom:** typing `/catchup` or `/wrap` does nothing.
 
-**Fix:** Copy skill files to your commands directory:
-```bash
-mkdir -p ~/.claude/commands
-cp /path/to/hive-mcp/.claude/commands/catchup.md ~/.claude/commands/
-cp /path/to/hive-mcp/.claude/commands/wrap.md ~/.claude/commands/
-```
+**Fix:** nothing — they are plain requests, not commands. Just say *"catch up"* or *"wrap up"*.
+(`s<` and `s~` through `multi` also work.)
 
 ### Wrong Project Context
 
 **Symptom:** Catchup loads data from a different project.
 
-**Fix:** Always pass the `directory` parameter:
+**Fix:** Ask it to catch up, and make sure the `directory` parameter is your `pwd`:
 ```
-/catchup
-# When prompted or in skill, ensure directory is your pwd
+catch up   # then confirm directory is your pwd
 ```
 
 ### Ling Attribution Shows "coordinator"
 
 **Symptom:** Wrap notifications show `coordinator` instead of ling ID.
 
-**Fix:** Pass `agent_id` explicitly to `wrap_crystallize`:
+**Fix:** Pass `agent_id` explicitly to `session wrap`:
 ```
-mcp__hive__wrap_crystallize(
-  agent_id: "<your CLAUDE_SWARM_SLAVE_ID>",
-  directory: "<your pwd>"
-)
+project(command="session wrap",
+        agent_id: "<your CLAUDE_SWARM_SLAVE_ID>",
+        directory: "<your pwd>")
 ```
 
 ### Expiring Entries Warning
@@ -319,12 +310,12 @@ mcp__hive__wrap_crystallize(
 **Actions:**
 - **Promote important entries:**
   ```
-  mcp__hive__mcp_memory_promote(id: "entry-id")
+  memory(command="promote", id: "entry-id")
   ```
 - **Let irrelevant entries expire** - no action needed
 - **Demote outdated entries:**
   ```
-  mcp__hive__mcp_memory_demote(id: "entry-id")
+  memory(command="demote", id: "entry-id")
   ```
 
 ## Related Pages
@@ -333,3 +324,4 @@ mcp__hive__wrap_crystallize(
 - [Infrastructure-Setup](Infrastructure-Setup.md) - Chroma and dependencies
 - [Emacs-Configuration](Emacs-Configuration.md) - Emacs-side setup
 - [Troubleshooting](Troubleshooting.md) - General troubleshooting
+- [Tools-Reference](Tools-Reference.md) - Tool surface and DSL verbs (`s~`, `s<`)

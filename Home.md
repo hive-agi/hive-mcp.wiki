@@ -38,7 +38,7 @@ it before running it.
 | [[Infrastructure-Setup]] | Docker, Ollama, OpenRouter, Chroma |
 | [[Ecosystem]] | Architecture, open source strategy, contributing |
 | [[Open-and-Closed-Code]] | Which repos are open, which are proprietary, and what may cross |
-| [[Interfaces-and-Protocols]] | All ~49 Clojure protocols with method signatures |
+| [[Interfaces-and-Protocols]] | All Clojure protocols with method signatures |
 | [[ADR-0007-hive-addons-architecture]] | Why the addon architecture looks like this |
 | [[Addon-Classpath-Discovery]] | How manifests are found and loaded |
 | [[Emacs-Configuration]] | Doom Emacs and vanilla Emacs configs |
@@ -63,7 +63,7 @@ it spawns. [[Core-Engine]] unpacks the distinction.
 ┌──────────────────────────▼──────────────────────────────────┐
 │  hive-mcp — THE HOST (AGPL-3.0)                             │
 │                                                             │
-│   Memory   ──►  Chroma (semantic) + JSON (fallback)         │
+│   Memory   ──►  Chroma (default; Milvus optional)           │
 │   KG       ──►  structural edges over memory                │
 │   Swarm    ──►  lings, file claims, hivemind                │
 │   Session  ──►  catchup / wrap rituals                      │
@@ -82,9 +82,11 @@ The Emacs surface is one such addon, not a requirement — hive-mcp runs headles
 
 ## The tool surface
 
-Tools are grouped into **domain roots** rather than a flat list. Core ships roots for
-`memory`, `project`, `code`, `swarm`, `fs`, `git`, `emacs`, `preset`, `web`, `events`,
-`multi` and `migrate-kanban`; `multi` routes to 21 consolidated domains in one call.
+Tools are grouped into **domain roots** rather than a flat list. Core ships nine visible roots:
+`fs`, `code`, `memory`, `project`, `swarm`, `git`, `emacs`, `web` and `multi`. Other roots
+stay hidden from `tools/list` and are reached as subdomains of their parent root — `preset`,
+`migrate-kanban` and `transcript` are re-exposed that way — while `events` (like `auth`) is
+cross-cutting rather than a domain. `multi` routes to 21 consolidated domains in one call.
 
 Anything an addon registers that doesn't collide with a domain name **becomes a new
 top-level tool root automatically** — no core edit, no allowlist entry, no release. A
