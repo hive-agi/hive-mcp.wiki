@@ -2,7 +2,13 @@
 
 > **Protocol-driven architecture**: hive-mcp defines all system boundaries as Clojure `defprotocol` interfaces. Implementations live in separate packages, enabling the [Open Protocols / Closed Implementations](#architecture-open-protocols--closed-implementations) pattern.
 
-**Total protocols: ~49** | **Core (protocols/ dir): 20** | **Domain: ~29**
+**Total protocols: 70** (`defprotocol` forms under `src/`) | **`src/hive_mcp/protocols/`: 16 files** | **Elsewhere under `src/`: 54**
+
+Counts are for release **1.17.1**. The lists below cover the main protocol families only — they
+are **not exhaustive**. The canonical home for the core boundaries is
+[`src/hive_mcp/protocols/`](https://github.com/hive-agi/hive-mcp/tree/main/src/hive_mcp/protocols);
+the rest are declared next to the code they bound (see the *Infrastructure* section for the
+full `defprotocol` inventory).
 
 ---
 
@@ -11,15 +17,15 @@
 - [Core Protocols](#core-protocols)
   - [Knowledge Graph (KG)](#knowledge-graph-kg)
   - [Memory](#memory)
-  - [Workflow](#workflow) :new: 0.12.0
+  - [Workflow](#workflow)
   - [Channel](#channel)
-  - [Agent Bridge](#agent-bridge) :new: 0.12.0
+  - [Agent Bridge](#agent-bridge)
   - [Connectors](#connectors)
   - [Automation](#automation)
   - [Dispatch](#dispatch)
 - [Domain Protocols](#domain-protocols)
   - [Agent Lifecycle](#agent-lifecycle)
-  - [Ling Strategy](#ling-strategy) :new: 0.12.0
+  - [Ling Strategy](#ling-strategy)
   - [Agora (Coordination)](#agora-coordination)
   - [Swarm Registry](#swarm-registry)
   - [Graph Store](#graph-store)
@@ -129,7 +135,7 @@ Optional extension for Bayesian freshness tracking.
 
 ### Workflow
 
-> `src/hive_mcp/protocols/workflow.clj` | License: AGPL-3.0 | **:new: NEW in 0.12.0**
+> `src/hive_mcp/protocols/workflow.clj` | License: AGPL-3.0
 
 Workflow engine protocol for multi-step process execution. Backed by `hive.events.fsm` (EDN-defined FSM workflow specs compiled via SCI).
 
@@ -241,7 +247,7 @@ Message routing dispatch layer above individual channels.
 
 ### Agent Bridge
 
-> `src/hive_mcp/protocols/agent_bridge.clj` | License: AGPL-3.0 | **:new: NEW in 0.12.0**
+> `src/hive_mcp/protocols/agent_bridge.clj` | License: AGPL-3.0
 
 Backend-agnostic abstractions for programmatic agent interaction. Enables hive-mcp to control external agent SDKs (Claude Agent SDK, OpenAI, etc.) through a unified interface.
 
@@ -474,7 +480,7 @@ LLM model abstraction.
 
 ### Ling Strategy
 
-> `src/hive_mcp/agent/ling/strategy.clj` | License: AGPL-3.0 | **:new: NEW in 0.12.0**
+> `src/hive_mcp/agent/ling/strategy.clj` | License: AGPL-3.0
 
 Strategy pattern for mode-specific ling spawn/dispatch operations. The `Ling` record delegates mode-specific calls to its strategy, keeping mode-independent operations (claims, agent-type) on the record itself.
 
@@ -575,28 +581,31 @@ Legacy KG interface (predates IKGStore).
 
 ### Infrastructure
 
-Additional protocols scattered across the codebase:
+Additional protocols, declared next to the code they bound. Illustrative, not exhaustive (the
+`defprotocol` inventory runs to 70 forms; see `src/` for the rest):
 
 | Protocol | File | Methods | Purpose |
 |----------|------|---------|---------|
-| `EmbeddingProvider` | `chroma.clj` | `embed-text`, `embed-batch`, `embedding-dimension` | Vector embedding generation |
-| `ITransport` | `transport.clj` | `connect!`, `disconnect!`, `connected?`, `send!`, `recv!`, `get-stream` | Low-level transport |
-| `IServer` | `transport.clj` | `stop-server!`, `server-running?`, `get-clients` | Server management |
-| `IAddon` | `addons/core.clj` | `addon-name`, `addon-version`, `addon-info`, `init!`, `shutdown!`, `addon-tools`, `addon-capabilities` | Plugin system |
-| `ITDDParticipant` | `tdd/protocol.clj` | `participant-id`, `participant-type`, `execute-task!`, `get-preset` | TDD workflow roles |
+| `ITransport` | `transport/core.clj` | `connect!`, `disconnect!`, `connected?`, `send!`, `recv!`, `get-stream` | Low-level transport |
+| `IServer` | `transport/core.clj` | `stop-server!`, `server-running?`, `get-clients` | Server management |
+| `IAddon` | `hive-addon.protocol`, re-exported by `addons/protocol.clj` | `addon-id`, `addon-type`, `capabilities`, `initialize!`, `shutdown!`, `tools`, `schema-extensions`, `health`, `excluded-tools`, `hooks` | Plugin system |
+| `IMcpBridge` | `addons/mcp_bridge.clj` | `bridge-connect!`, `bridge-disconnect!`, `bridge-call-tool`, `bridge-list-tools` | External MCP server proxy |
 | `IAdapter` | `migration/adapter.clj` | `adapter-id`, `adapter-info`, `export-transform`, `import-transform`, `validate-external` | Migration adapters |
-| `CircuitBreaker` | `resilience.clj` | — | Resilience pattern |
-| `IEmacsDaemon` | `emacs/daemon.clj` | — | Multi-daemon management |
-| `PromptStore` | `prompt/storage.clj` | — | Prompt template storage |
-| `ReplEvaluator` | `evaluator.clj` | — | REPL evaluation abstraction |
-| `DiagramAdapter` | `diagrams/core.clj` | — | Diagram rendering |
-| `KanbanRenderer` | `org_clj/render.clj` | — | Kanban → Org-mode rendering |
+| `IErrorClassifier` | `resilience/protocol.clj` | - | Failure classification for retry / circuit breaking |
+| `IEmacsDaemons` | `spi/emacs.clj` | - | Multi-daemon management |
+| `EmbeddingProvider` | `embeddings/protocol.clj`, re-export of `hive-spi` | `embed-text`, `embed-batch`, `embedding-dimension` | Vector embedding generation |
+| `GraphStore` | `graph/protocol.clj` | - | Generic graph storage |
+| `IConfigSource`, `IMutableConfigSource` | `config/source.clj` | - | Layered config resolution |
+| `IsolationStrategy`, `StoreFactory` | `knowledge_graph/store/harness.clj` | - | KG store test harness |
+| `ITxlogOps` | `storage/recovery.clj` | - | Transaction-log recovery |
+| `IHarvestSource` | `crystal/harvest/protocol.clj` | - | Crystal harvest sources |
 
 ---
 
 ## New in 0.12.0
 
-Release 0.12.0 introduces several new protocols and implementations:
+Release 0.12.0 introduced several new protocols and implementations (all still present in
+1.17.1):
 
 ### New Protocols
 
@@ -766,4 +775,4 @@ Large protocol families (Channel, Connector, Automation) use dual management:
 
 ---
 
-*Last updated: 2026-02-07 | Release: 0.12.0*
+*Last updated: 2026-11-14 | Release: 1.17.1*

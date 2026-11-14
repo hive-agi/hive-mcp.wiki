@@ -17,7 +17,7 @@ clojure -Sdeps '{:deps {hive-mcp {:local/root "/path/to/hive-mcp"}}}' \
   -Tnew create :template hive-agi/addon :name com.example/my-addon
 
 # Using the published release (Clojars):
-clojure -Sdeps '{:deps {io.github.hive-agi/hive-mcp {:mvn/version "0.19.0"}}}' \
+clojure -Sdeps '{:deps {io.github.hive-agi/hive-mcp {:mvn/version "1.17.1"}}}' \
   -Tnew create :template hive-agi/addon :name com.example/my-addon
 ```
 
@@ -159,7 +159,7 @@ Zero changes to hive-mcp core code needed.
 The consumer just adds your addon to their classpath:
 
 ```edn
-{:deps {io.github.hive-agi/hive-mcp  {:git/tag "v0.12.0" :git/sha "..."}
+{:deps {io.github.hive-agi/hive-mcp  {:mvn/version "1.17.1"}
         com.example/my-addon          {:local/root "../my-addon"}}}
 ```
 
@@ -192,7 +192,7 @@ For addons that proxy external MCP servers, implement both `IAddon` and `IMcpBri
   (bridge-list-tools [this]))
 ```
 
-Set manifest type to `:mcp-bridge` and add `:mcp-bridge` to capabilities. See `hive-mcp.addons.stdio_bridge` for a reference implementation.
+Set manifest type to `:mcp-bridge` and add `:mcp-bridge` to capabilities. See `hive-mcp.addons.stdio-bridge` for a reference implementation.
 
 ## Existing Addons (Reference)
 
@@ -309,8 +309,8 @@ After starting hive-mcp, check that your addon was discovered:
 
 ```clojure
 ;; In REPL or via MCP tool call:
-(require '[hive-mcp.addons.loader :as loader])
-(loader/loaded-addons)
+(require '[hive-mcp.addons.core :as addons])
+(addons/list-addons)
 ;=> ["scc-mcp" "lsp-mcp" "clj-kondo-mcp" ...]
 ```
 
