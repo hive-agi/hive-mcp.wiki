@@ -160,13 +160,13 @@ docker compose up -d chroma
 ```
 [+] Running 2/2
  ✔ Network hive-mcp_default  Created
- ✔ Container emacs-mcp-chroma  Started
+ ✔ Container hive-mcp-chroma  Started
 ```
 
 ### Step 2.2: Verify Chroma is Running
 
 ```bash
-curl http://localhost:8000/api/v1/heartbeat
+curl http://localhost:8000/api/v2/heartbeat
 ```
 
 **Expected output:**
@@ -178,7 +178,7 @@ The exact number doesn't matter - any JSON response means Chroma is healthy.
 
 ```bash
 # Check container status
-docker ps --filter "name=emacs-mcp-chroma"
+docker ps --filter "name=hive-mcp-chroma"
 ```
 
 **Expected output:**
@@ -205,10 +205,10 @@ The Emacs-side configuration is covered in detail in **[Emacs-Configuration.md](
 **"Connection refused" on port 8000:**
 ```bash
 # Check if container is running
-docker ps -a --filter "name=emacs-mcp-chroma"
+docker ps -a --filter "name=hive-mcp-chroma"
 
 # If Exited, check logs
-docker logs emacs-mcp-chroma
+docker logs hive-mcp-chroma
 
 # Restart container
 docker compose restart chroma
@@ -528,22 +528,11 @@ The observability stack lets you:
 | Loki | 3100 | Log aggregation |
 | Promtail | - | Ships logs to Loki |
 
-### Step 5.1: Create External Volumes (Required for Milvus)
+### Step 5.1: Start the Observability Stack
 
-The docker-compose includes Milvus (alternative vector DB). Even if you don't use it, the volumes must exist:
+No manual volume creation is needed: `docker-compose.yml` declares no external volumes (Milvus is commented out and profile-gated behind `--profile milvus`), so Compose creates the ones it needs.
 
-```bash
-docker volume create emacs-mcp_milvus-etcd
-docker volume create emacs-mcp_milvus-minio
-docker volume create emacs-mcp_milvus-data
-```
-
-**Expected output (for each):**
-```
-emacs-mcp_milvus-etcd
-```
-
-### Step 5.2: Start the Observability Stack
+The telemetry stack itself is behind a profile:
 
 ```bash
 cd /path/to/hive-mcp
@@ -555,13 +544,13 @@ docker compose up -d prometheus grafana loki promtail
 **Expected output:**
 ```
 [+] Running 5/5
- ✔ Container emacs-mcp-loki        Started
- ✔ Container emacs-mcp-prometheus  Started
- ✔ Container emacs-mcp-promtail    Started
- ✔ Container emacs-mcp-grafana     Started
+ ✔ Container hive-mcp-loki        Started
+ ✔ Container hive-mcp-prometheus  Started
+ ✔ Container hive-mcp-promtail    Started
+ ✔ Container hive-mcp-grafana     Started
 ```
 
-### Step 5.3: Verify Services
+### Step 5.2: Verify Services
 
 **Prometheus:**
 ```bash
@@ -597,7 +586,7 @@ curl http://localhost:3100/ready
 ready
 ```
 
-### Step 5.4: Access Grafana Dashboard
+### Step 5.3: Access Grafana Dashboard
 
 1. Open [http://localhost:3000](http://localhost:3000) in your browser
 2. Login with:
@@ -605,7 +594,7 @@ ready
    - **Password:** `hivemcp`
 3. Navigate to Dashboards to explore hive-mcp metrics
 
-### Step 5.5: Query Logs via CLI
+### Step 5.4: Query Logs via CLI
 
 Using the MCP tools from Claude:
 
@@ -635,7 +624,7 @@ curl http://localhost:9999/metrics
 **Logs not appearing in Loki:**
 ```bash
 # Check promtail is reading log files
-docker logs emacs-mcp-promtail
+docker logs hive-mcp-promtail
 
 # Verify log directory exists
 ls ~/.config/hive-mcp/
@@ -683,11 +672,6 @@ To start everything at once:
 ```bash
 cd /path/to/hive-mcp
 
-# Create required external volumes
-docker volume create emacs-mcp_milvus-etcd
-docker volume create emacs-mcp_milvus-minio
-docker volume create emacs-mcp_milvus-data
-
 # Start all services
 docker compose up -d
 ```
@@ -695,14 +679,14 @@ docker compose up -d
 **Expected output:**
 ```
 [+] Running 10/10
- ✔ Container emacs-mcp-chroma       Started
- ✔ Container emacs-mcp-milvus-etcd  Started
- ✔ Container emacs-mcp-milvus-minio Started
- ✔ Container emacs-mcp-milvus       Started
- ✔ Container emacs-mcp-loki         Started
- ✔ Container emacs-mcp-prometheus   Started
- ✔ Container emacs-mcp-promtail     Started
- ✔ Container emacs-mcp-grafana      Started
+ ✔ Container hive-mcp-chroma       Started
+ ✔ Container hive-mcp-milvus-etcd  Started
+ ✔ Container hive-mcp-milvus-minio Started
+ ✔ Container hive-mcp-milvus       Started
+ ✔ Container hive-mcp-loki         Started
+ ✔ Container hive-mcp-prometheus   Started
+ ✔ Container hive-mcp-promtail     Started
+ ✔ Container hive-mcp-grafana      Started
 ```
 
 ### Verify Everything
@@ -715,11 +699,11 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 **Expected output:**
 ```
 NAMES                    STATUS          PORTS
-emacs-mcp-chroma         Up X minutes    0.0.0.0:8000->8000/tcp
-emacs-mcp-grafana        Up X minutes    0.0.0.0:3000->3000/tcp
-emacs-mcp-prometheus     Up X minutes    0.0.0.0:9090->9090/tcp
-emacs-mcp-loki           Up X minutes    0.0.0.0:3100->3100/tcp
-emacs-mcp-promtail       Up X minutes
+hive-mcp-chroma         Up X minutes    0.0.0.0:8000->8000/tcp
+hive-mcp-grafana        Up X minutes    0.0.0.0:3000->3000/tcp
+hive-mcp-prometheus     Up X minutes    0.0.0.0:9090->9090/tcp
+hive-mcp-loki           Up X minutes    0.0.0.0:3100->3100/tcp
+hive-mcp-promtail       Up X minutes
 ```
 
 ---
@@ -823,7 +807,7 @@ docker compose up -d chroma
 | Stop everything | `docker compose down` |
 | Check container status | `docker ps` |
 | View container logs | `docker logs <container-name>` |
-| Test Chroma | `curl localhost:8000/api/v1/heartbeat` |
+| Test Chroma | `curl localhost:8000/api/v2/heartbeat` |
 | Test Ollama | `curl localhost:11434/api/version` |
 | List Ollama models | `ollama list` |
 | Pull embedding model | `ollama pull nomic-embed-text` |
@@ -872,7 +856,7 @@ Before proceeding to Emacs configuration, verify your infrastructure:
 
 ```bash
 # All three should succeed
-curl -s http://localhost:8000/api/v1/heartbeat && echo " Chroma OK"
+curl -s http://localhost:8000/api/v2/heartbeat && echo " Chroma OK"
 curl -s http://localhost:11434/api/version && echo " Ollama OK"
 echo $OPENROUTER_API_KEY | grep -q "sk-or" && echo " OpenRouter key set"
 ```

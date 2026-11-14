@@ -81,7 +81,7 @@ ls ~/.local/share/hive-mcp/bb-mcp/bb.edn ~/.local/share/hive-mcp/bb-mcp/start-bb
 
 # 2. Check hive-mcp compiles
 cd /path/to/hive-mcp
-clojure -M:dev -e "(require 'hive-mcp.server) (println :ok)"
+clojure -M:dev -e "(require 'hive-mcp.server.core) (println :ok)"
 
 # 3. Manual server start
 nohup clojure -X:mcp >> ~/.config/hive-mcp/server.log 2>&1 &
@@ -201,7 +201,7 @@ docker ps | grep chroma
 nc -zv localhost 8000
 
 # Check Chroma health
-curl http://localhost:8000/api/v1/heartbeat
+curl http://localhost:8000/api/v2/heartbeat
 ```
 
 **Solutions:**
@@ -214,13 +214,13 @@ docker compose up -d chroma
 
 **Check logs if failing:**
 ```bash
-docker logs emacs-mcp-chroma
+docker logs hive-mcp-chroma
 ```
 
 **Permission issues:**
 ```bash
 # Create volume with correct permissions
-docker volume rm emacs-mcp_chroma-data 2>/dev/null
+docker volume rm hive-mcp_chroma-data 2>/dev/null
 docker compose up -d chroma
 ```
 
@@ -228,25 +228,14 @@ docker compose up -d chroma
 
 ### Symptom: "Volume not found" error
 
-**What you see:**
-```
-ERROR: Volume emacs-mcp_milvus-etcd declared as external, but could not be found
-```
+**What you see:** an older guide told you to create `*_milvus-*` volumes by hand, or compose complains about an external volume.
 
-**Cause:** External volumes for Milvus need to be created first.
+**Cause:** older versions of the compose file declared Milvus volumes as external. The current `docker-compose.yml` declares no external volumes, and Milvus is off by default, so nothing has to be created by hand.
 
-**Solution:** Create the external volumes:
-```bash
-docker volume create emacs-mcp_milvus-etcd
-docker volume create emacs-mcp_milvus-minio
-docker volume create emacs-mcp_milvus-data
-```
-
-Or just start Chroma without Milvus:
+**Solution:** update your checkout of hive-mcp and start the stack normally:
 ```bash
 docker compose up -d chroma  # Only Chroma, not full stack
 ```
-
 ---
 
 ### Symptom: Docker permission denied
@@ -556,10 +545,10 @@ when you expected results.
 **Diagnostic:**
 ```bash
 # Check memory directory exists
-ls ~/.emacs-mcp/memory/
+ls ~/.hive-mcp/memory/
 
 # Check if entries exist for your project
-ls ~/.emacs-mcp/memory/*.json
+ls ~/.hive-mcp/memory/*.json
 ```
 
 **Solutions:**
@@ -572,7 +561,7 @@ M-x eval-expression RET
 
 **Check memory file directly:**
 ```bash
-cat ~/.emacs-mcp/memory/<project-hash>.json | jq '.'
+cat ~/.hive-mcp/memory/<project-hash>.json | jq '.'
 ```
 
 ---
@@ -584,7 +573,7 @@ cat ~/.emacs-mcp/memory/<project-hash>.json | jq '.'
 **Diagnostic:**
 ```bash
 # Check Chroma is running
-curl http://localhost:8000/api/v1/heartbeat
+curl http://localhost:8000/api/v2/heartbeat
 
 # Check Ollama embedding model
 ollama list | grep nomic
@@ -630,7 +619,6 @@ M-x hive-mcp-chroma-reindex
 
 2. Delete or fix the corrupted entry.
 
-See the [wrap workflow troubleshooting docs](../docs/troubleshooting/wrap-workflow.md) for detailed fix steps.
 
 ---
 
@@ -947,7 +935,7 @@ scrape_configs:
 **Diagnostic:**
 ```bash
 # Check promtail can read logs
-docker logs emacs-mcp-promtail
+docker logs hive-mcp-promtail
 
 # Verify log file exists
 ls -la ~/.config/hive-mcp/server.log
