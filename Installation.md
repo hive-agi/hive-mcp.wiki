@@ -122,9 +122,12 @@ git clone https://github.com/hive-agi/hive-mcp.git
 
 # Clone bb-mcp (the MCP entry point your clients launch)
 git clone https://github.com/hive-agi/bb-mcp.git
+
+# Only for the Emacs vessel: the elisp now lives in hive-emacs, not hive-mcp
+git clone https://github.com/hive-agi/hive-emacs.git
 ```
 
-The rest of this page assumes both clones sit in `~/projects`; adjust the paths if
+The rest of this page assumes the clones sit in `~/projects`; adjust the paths if
 you chose elsewhere.
 
 **Note:** All dependencies are fetched automatically via git deps - no submodules required.
@@ -157,7 +160,17 @@ you run the backend elsewhere; `bb-mcp setup --port N` writes it into the client
 entry for you. `OPENROUTER_API_KEY`, if you use LLM delegation, belongs in the
 backend's environment, see [[Infrastructure-Setup]].
 
-To register by hand, a client that expands environment variables takes:
+To register by hand, the server is registered as `hive` and the command is the
+bb-mcp anchor (never a repo-root `start-bb-mcp.sh` — there is none; `bin/hive-mcp-foss`
+is the backend the anchor launches):
+
+```bash
+claude mcp add hive --scope user -- \
+  ${HOME}/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh
+```
+
+A client that expands environment variables takes the committed `.mcp.json` entry
+instead (nothing below is the real checkout path; the anchor is what a client names):
 
 ```json
 {
@@ -250,7 +263,7 @@ cd ~/projects/hive-mcp && bin/hive-mcp-foss
 
 # Client side, registered in Step 2 (or by `hive setup`)
 bb-mcp setup --check     # anchor, client entries, babashka, nREPL reachability
-claude mcp list          # should show: hive, launched from the anchor
+claude mcp list          # should list `hive`, launched from the anchor
 ```
 
 `--check` exits non-zero when a check fails. An nREPL that does not answer is

@@ -31,7 +31,7 @@ This guide covers Emacs integration for hive-mcp. Whether you use vanilla Emacs 
 |-------------|--------------|-------|
 | Emacs 28.1+ | `M-x emacs-version` | - |
 | Emacs daemon running | `emacsclient -e '(emacs-version)'` | Below |
-| hive-mcp cloned | `ls /path/to/hive-mcp/elisp/hive-mcp.el` | [[Installation]] |
+| hive-emacs cloned | `ls /path/to/hive-emacs/elisp/hive-mcp.el` | [[Installation]] |
 | websocket.el installed | `M-x describe-package RET websocket` | Below |
 | transient.el (0.4.0+) | Usually bundled with Emacs 28+ | - |
 
@@ -70,10 +70,10 @@ This is the minimal config to get hive-mcp working. Add to `~/.emacs.d/init.el`:
 ```elisp
 ;;; hive-mcp minimal configuration
 
-;; 1. Add hive-mcp to load-path (REQUIRED)
+;; 1. Add hive-emacs to load-path (REQUIRED; the elisp ships in hive-emacs, not hive-mcp)
 ;; The order matters: elisp/ BEFORE elisp/addons/
-(add-to-list 'load-path "/path/to/hive-mcp/elisp")
-(add-to-list 'load-path "/path/to/hive-mcp/elisp/addons")
+(add-to-list 'load-path "/path/to/hive-emacs/elisp")
+(add-to-list 'load-path "/path/to/hive-emacs/elisp/addons")
 
 ;; 2. Install required packages (if not present)
 (unless (package-installed-p 'websocket)
@@ -97,8 +97,8 @@ This is the minimal config to get hive-mcp working. Add to `~/.emacs.d/init.el`:
 ```elisp
 ;;; hive-mcp with common addons
 
-(add-to-list 'load-path "/path/to/hive-mcp/elisp")
-(add-to-list 'load-path "/path/to/hive-mcp/elisp/addons")
+(add-to-list 'load-path "/path/to/hive-emacs/elisp")
+(add-to-list 'load-path "/path/to/hive-emacs/elisp/addons")
 
 ;; Pre-configure before loading (avoids startup warnings)
 (setq hive-mcp-channel-auto-connect nil)  ; Disable old Unix socket
@@ -166,17 +166,20 @@ Add to `~/.doom.d/config.el`:
 ;;;; SECTION 1: PATHS AND ROOT DIRECTORY
 ;;;; ============================================================
 
-;; Define the hive-mcp installation path
+;; Define the checkout paths (the elisp ships in hive-emacs; hive-mcp is the host)
 ;; Option A: Using environment variable
+(defvar hive-emacs-root (expand-file-name "gitthings/hive-emacs" (getenv "DOTFILES"))
+  "Root directory of the hive-emacs checkout.")
 (defvar hive-mcp-root (expand-file-name "gitthings/hive-mcp" (getenv "DOTFILES"))
   "Root directory of hive-mcp installation.")
 
 ;; Option B: Absolute path (uncomment and adjust)
+;; (defvar hive-emacs-root "/home/youruser/hive-emacs")
 ;; (defvar hive-mcp-root "/home/youruser/hive-mcp")
 
 ;; Add to load-path: ORDER MATTERS - core before addons
-(add-to-list 'load-path (concat hive-mcp-root "/elisp"))
-(add-to-list 'load-path (concat hive-mcp-root "/elisp/addons"))
+(add-to-list 'load-path (concat hive-emacs-root "/elisp"))
+(add-to-list 'load-path (concat hive-emacs-root "/elisp/addons"))
 
 ;;;; ============================================================
 ;;;; SECTION 2: PRE-CONFIGURATION (BEFORE LOADING MODULES)
@@ -597,8 +600,8 @@ claude
 **Fix:**
 ```elisp
 ;; CORRECT: Add paths BEFORE require
-(add-to-list 'load-path "/path/to/hive-mcp/elisp")
-(add-to-list 'load-path "/path/to/hive-mcp/elisp/addons")
+(add-to-list 'load-path "/path/to/hive-emacs/elisp")
+(add-to-list 'load-path "/path/to/hive-emacs/elisp/addons")
 (require 'hive-mcp)  ; Now it can find submodules
 
 ;; WRONG: Require before paths
@@ -735,7 +738,7 @@ emacs --daemon
 5. [ ] `(hive-mcp-mode 1)` enabled
 6. [ ] Addons loaded (after core)
 7. [ ] WebSocket channel configured (after addons)
-8. [ ] Backend started (`bin/hive-mcp-foss`, nREPL 7910) and the client registered through bb-mcp (`bb-mcp setup --check` passes)
+8. [ ] Backend started (`bin/hive-mcp-foss`, nREPL 7910) and the client registered at the bb-mcp anchor (`~/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh`; `bb-mcp setup --check` passes)
 9. [ ] `M-x hive-mcp-channel-ws-connect` successful
 
 ---

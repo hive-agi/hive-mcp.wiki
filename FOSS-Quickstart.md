@@ -82,6 +82,11 @@ bb-mcp/bb-mcp setup            # publishes ~/.local/share/hive-mcp/bb-mcp, regis
 bb-mcp/bb-mcp setup --check    # verify
 ```
 
+`bin/hive-mcp-foss` is the **backend**, not the MCP server a client launches: clients
+run the bb-mcp anchor `~/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh`. By hand that is
+`claude mcp add hive --scope user -- ${HOME}/.local/share/hive-mcp/bb-mcp/start-bb-mcp.sh`
+(the server name is `hive`).
+
 Wherever bb-mcp is checked out becomes the reference. See [[Installation]] for the
 flags and a manual JSON entry.
 
