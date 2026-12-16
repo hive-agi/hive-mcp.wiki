@@ -19,8 +19,8 @@ markdown. Nothing to compile, nothing to restart.
 |---|---|
 | **The seed pack** | `resources/hive-mcp/skills/` ships the pack: `hive-getting-started`, `tools-tour`, `carto-editing`, `repl-and-ports`, `git-and-shipping`, `kanban-and-memory`, `swarm-and-lings`, `guards`. `memory seed` imports it into memory and the knowledge graph, so each skill is also a searchable entry. |
 | **Cross-client install** | `hive guide --install` and `hive addon skill --install` write to `~/.claude/skills` and `~/.agents/skills`, the path Codex, Gemini CLI, Cursor and others read. |
-| **MCP prompts (next bb-mcp release)** | `hive-start` (first-run tour), `hive-catchup` (arg: `directory`), `hive-wrap`. Most MCP clients show prompts as their own slash commands. Not merged yet (bb-mcp PR #75). |
-| **Skills over MCP (next bb-mcp release)** | SEP-2640, the `io.modelcontextprotocol/skills` extension, so a connected client lists and reads the pack over MCP with nothing installed. Not merged yet: bb-mcp PR #76. |
+| **MCP prompts (in bb-mcp v1.4.6)** | `hive-start` (first-run tour), `hive-catchup` (arg: `directory`), `hive-wrap`. Most MCP clients show prompts as their own slash commands. [bb-mcp#75](https://github.com/hive-agi/bb-mcp/pull/75). |
+| **Skills over MCP (in bb-mcp v1.4.6)** | SEP-2640, the `io.modelcontextprotocol/skills` extension: a connected client lists and reads the pack over MCP (`skills/list`, `skills/get`, `skill://<name>/SKILL.md`) with nothing installed. It is an MCP extension the client must support (beta in the SDKs), so not every client lists skills yet. [bb-mcp#76](https://github.com/hive-agi/bb-mcp/pull/76). |
 
 New here? Install, connect a client, and ask for the catch-up. `hive guide` lists what
 the CLI carries, and `hive addon skill <id>` renders a skill for any addon on the
