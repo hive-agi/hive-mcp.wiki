@@ -3,6 +3,34 @@
 **Status**: Stable
 **See also**: [[Presets]] | [[Core-Engine]] | [[Creating-Addons]]
 
+## Skills: what ships with hive
+
+**hive ships its operating knowledge as Agent Skills, the
+[agentskills.io](https://agentskills.io) standard that Claude Code, Codex, Cursor,
+Gemini CLI and Copilot all read. Any MCP client discovers them with no install, and
+`hive-start`, `hive-catchup` and `hive-wrap` arrive as slash commands.**
+
+An Agent Skill is a directory holding a `SKILL.md`: YAML frontmatter (`name`,
+`description`, optional `license`, `compatibility`, `metadata`, `allowed-tools`) and
+markdown. Nothing to compile, nothing to restart.
+
+| | What you get |
+|---|---|
+| **The seed pack** | `resources/hive-mcp/skills/` ships eight skills: `hive-getting-started`, `tools-tour`, `carto-editing`, `repl-and-ports`, `git-and-shipping`, `kanban-and-memory`, `swarm-and-lings`, `guards`. `memory seed` imports the same pack into memory and the knowledge graph, so each skill is also a searchable entry. |
+| **Skills over MCP** | SEP-2640, the `io.modelcontextprotocol/skills` extension. bb-mcp serves the pack, so a connected client lists and reads skills with nothing installed. |
+| **MCP prompts** | `hive-start` (first-run tour), `hive-catchup` (arg: `directory`), `hive-wrap`. Every MCP client shows prompts as its own slash commands. |
+| **Cross-client install** | `hive guide --install` and `hive addon skill --install` write to `~/.agents/skills`, the path Codex, Gemini CLI, Cursor and others read, as well as `~/.claude/skills`. |
+
+New here? Install, connect a client, and run the `hive-start` prompt, or just ask for
+the catch-up. `hive guide` lists what the CLI carries, and `hive addon skill <id>`
+renders a skill for any addon on the store, straight from the catalog.
+
+The rest of this page is the older, hive-specific machinery: agent definitions
+(`.claude/agents/*.md`) that say *who* an agent is, and presets that say *how* it works.
+Read "skill" below as "preset" where the two overlap.
+
+---
+
 hive-mcp has two ways to package reusable agent behaviour, and they solve different
 problems. Both are **plain markdown files you can drop in, copy between machines, or
 publish for others to install** — no code, no rebuild, no restart of the host.
