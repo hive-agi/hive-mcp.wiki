@@ -79,6 +79,25 @@ To check a release's provenance directly:
 gh attestation verify ~/.local/bin/hive --repo hive-agi/hive-mcp-cli
 ```
 
+`gh attestation` needs gh 2.49 or newer (`gh --version`). Older gh answers
+`unknown command "attestation"`, and so does the `gh` that Ubuntu's own apt
+repository ships (2.46 at the time of writing). To get a current one, add
+GitHub's apt repository, which tracks gh releases:
+
+```bash
+sudo mkdir -p -m 755 /etc/apt/keyrings
+curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+  | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null
+sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+  | sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null
+sudo apt update && sudo apt install gh
+```
+
+`brew install gh`, or a binary from <https://github.com/cli/cli/releases>,
+works too. `install.sh` makes the same check: with an older gh it reports the
+provenance tier as unavailable, not as passed.
+
 That names the workflow and the commit that produced the binary. It is the one
 check a stolen signing key would not survive, because the attestation is bound
 to a GitHub OIDC identity rather than to a key we hold.
